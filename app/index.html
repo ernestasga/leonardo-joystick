@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adaptive Controller</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f4;--card:#fff;--ink:#14211d;--soft:#5a6b65;--line:#d9e0dd;--on:#0b7a5c;--onink:#fff;--warn:#a34a00}
+@media(prefers-color-scheme:dark){:root{--bg:#101715;--card:#19231f;--ink:#edf4f1;--soft:#9db0a9;--line:#2c3a35;--on:#3ecf9f;--onink:#06251b;--warn:#ffb26b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 10px}p{margin:0 0 10px;color:var(--soft)}
+#status{margin-right:auto;color:var(--soft)}#status.on{color:var(--on)}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px}
+button{cursor:pointer}button.main{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:600}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr) minmax(300px,1.1fr);gap:16px;padding:16px 20px;align-items:start;max-width:1500px;margin:auto}
+@media(max-width:1020px){main{grid-template-columns:1fr 1fr}#setup{grid-column:1/-1}}@media(max-width:680px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.pin{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;width:100%;text-align:left;padding:5px 10px;min-height:36px;border-color:transparent;background:none}
+.pin:hover{border-color:var(--line)}.pin[aria-pressed=true]{border-color:var(--on)}.pin b{font-variant-numeric:tabular-nums}.pin.off span{color:var(--soft)}
+.now{justify-self:end;font-size:.86rem;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}.now.hit{background:var(--on);color:var(--onink);border-radius:6px;padding:1px 8px}
+.now meter,.now progress{width:92px}
+.sticks{display:flex;flex-wrap:wrap;gap:14px}.sticks svg{width:130px;height:130px;display:block;background:var(--bg);border-radius:12px}
+.sticks figure,.bars figure{margin:0}figcaption{font-size:.86rem;color:var(--soft);margin-top:4px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.bar{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--on);transform-origin:left;transform:scaleX(0)}
+.lamps{display:flex;flex-wrap:wrap;gap:6px}.lamps span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--soft);font-size:.84rem}.lamps .hit{background:var(--on);color:var(--onink);font-weight:700}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.field{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;margin-bottom:10px}.field input[type=checkbox]{width:22px;min-height:22px;justify-self:start}.field input,.field select{min-width:0;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#note{min-height:1.5em;color:var(--warn)}#try{width:100%;min-height:74px;resize:vertical;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+#log{height:150px;overflow:auto;margin:10px 0 0;background:var(--bg);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}summary{cursor:pointer;min-height:32px}
+#wizard,#centre{grid-column:1/-1}#cbig{font-size:1.9rem;font-weight:700;color:var(--ink);margin:0}#cbig.hit{color:var(--on)}#wizard h2{font-size:1.5rem}#wtext{font-size:1.25rem}
+.track{position:relative;height:34px;border-radius:9px;background:var(--bg);overflow:hidden;margin:14px 0}.track i{position:absolute;inset:0 auto 0 0;background:var(--line)}.track b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--on)}
+</style>
+
+<header>
+  <h1>Adaptive Controller</h1><span id="status" role="status">Not connected</span>
+  <button id="guide" disabled>Calibrate controls</button>
+  <button id="connect" class="main">Connect</button>
+  <button id="save" disabled>Save to board</button>
+</header>
+<main>
+  <section id="wizard" hidden aria-live="polite">
+    <h2 id="wstep"></h2><p id="wtext"></p>
+    <div class="track"><i id="wrange"></i><b id="wnow"></b></div><p id="wfound"></p>
+    <div class="row"><button id="wnext" class="main">Next</button><button id="wskip">Skip</button><button id="wstop">Cancel</button></div>
+  </section>
+  <section id="centre" hidden>
+    <h2>Wheel centre</h2><p id="cbig"></p>
+    <div class="track"><i style="left:50%;width:2px;margin-left:-1px;background:var(--ink)"></i><b id="cnow"></b></div><p id="ctext"></p>
+    <button id="wheel" class="main">Calibrate wheel only</button>
+  </section>
+  <section><h2>Pins on the board</h2><p>Press a button or move a stick to see which pin it is.</p><div id="pins"></div></section>
+  <section>
+    <h2>Sent by the board</h2><div id="sent"></div><hr>
+    <h2>Received by this computer</h2><p id="padname">Press any joystick button and it appears here.</p><div id="got" hidden></div><hr>
+    <h2>Try keys and mouse</h2><textarea id="try" placeholder="Click here, then use the device" aria-label="Try keys and mouse"></textarea><p id="lastkey"></p>
+  </section>
+  <section id="setup">
+    <h2 id="title">Choose a pin</h2>
+    <form id="form" hidden>
+      <label class="field"><span>Does</span><select id="mode"></select></label>
+      <label class="field" id="ftarget"><span>Which</span><select id="target"></select></label>
+      <label class="field" id="frev"><span>Reverse</span><input id="invert" type="checkbox"></label>
+      <div id="analog">
+        <label class="field"><span>Slider</span><input id="slider" type="checkbox"></label>
+        <label class="field" id="fdead"><span>Ignore small movement</span><input id="dead" type="range" min="0" max="120"></label>
+        <div class="row"><button type="button" id="calibrate">Calibrate</button></div><p id="caltext" style="margin-top:8px"></p>
+      </div>
+    </form>
+    <p id="note" role="alert"></p><hr>
+    <div class="row"><button id="export" disabled>Save to file</button><button id="import" disabled>Load from file</button><button id="reset" disabled>Standard setup</button></div>
+    <input id="file" type="file" accept=".json" hidden>
+    <details style="margin-top:14px"><summary>Messages from the board</summary><pre id="log"></pre></details>
+  </section>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const OFF = 0, BUTTON = 1, KEY = 2, MOUSE_BUTTON = 3, AXIS = 4, MOUSE_MOVE = 5, PPM = 6, CRSF = 7;
+const MODES = ['Nothing', 'Joystick button', 'Keyboard key', 'Mouse button', 'Joystick axis', 'Mouse movement', 'Radio output (PPM)', 'Radio output (CRSF)'];
+const AXES = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+// Key codes of the Arduino Keyboard library.
+const KEYS = [[32, 'Space'], [176, 'Enter'], [177, 'Escape'], [178, 'Backspace'], [179, 'Tab'], [218, 'Up'], [217, 'Down'], [216, 'Left'], [215, 'Right'],
+  [128, 'Ctrl'], [129, 'Shift'], [130, 'Alt / Option'], [131, 'Windows / Command'], [211, 'Page Up'], [214, 'Page Down'], [210, 'Home'], [213, 'End'], [212, 'Delete'],
+  ...range(26, i => [97 + i, String.fromCharCode(65 + i)]), ...range(10, i => [48 + i, String(i)]), ...range(12, i => [194 + i, 'F' + (i + 1)])];
+const TARGETS = { [BUTTON]: range(16, i => [i, 'Button ' + (i + 1)]), [KEY]: KEYS, [MOUSE_BUTTON]: [[1, 'Left'], [2, 'Right'], [4, 'Middle']],
+  [AXIS]: AXES.map((a, i) => [i, 'Axis ' + a]), [MOUSE_MOVE]: [[0, 'Left and right'], [1, 'Up and down'], [2, 'Scroll']],
+  [PPM]: [[0, 'PPM, 8 channels']], [CRSF]: [[0, 'CRSF, 16 channels']] };
+const PIN_OF = { [PPM]: 9, [CRSF]: 1 };   // the only pins that can send them
+const ANALOG = [4, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 19];
+const pinName = p => p < 14 ? 'D' + p : 'A' + (p - 14);
+const isAnalog = c => c.mode === AXIS || c.mode === MOUSE_MOVE;
+const does = c => c.mode === OFF ? 'Nothing' : ((TARGETS[c.mode].find(t => t[0] === c.target) || [0, '?'])[1]) + (c.mode === KEY ? ' key' : c.mode === MOUSE_BUTTON ? ' mouse button' : c.mode === MOUSE_MOVE ? ' (mouse)' : '');
+
+const pins = [], rows = [];
+let port, writer, chosen = -1, live, calibration, dirty = false;
+
+// ---------- drawing ----------
+function panel(box) {
+  const sticks = make('div', 'sticks'), bars = make('div', 'bars'), lamps = make('div', 'lamps');
+  const dots = ['X and Y', 'Rx and Ry'].map(t => {
+    const f = make('figure'); f.innerHTML = '<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-50 0H50M0-50V50" stroke="var(--line)"/><circle r="9" fill="var(--on)"/></svg>';
+    f.append(make('figcaption', '', t)); sticks.append(f); return f.querySelector('circle');
+  });
+  const fills = ['Z', 'Rz'].map(t => { const f = make('figure'), b = make('div', 'bar'), i = make('i'); b.append(i); f.append(b, make('figcaption', '', t)); bars.append(f); return i; });
+  const lights = range(16, i => { const s = make('span', '', i + 1); lamps.append(s); return s; });
+  box.append(sticks, bars, lamps);
+  return (axes, pressed) => {   // axes: X Y Z Rx Ry Rz, each -1 to 1
+    [[0, 1], [3, 4]].forEach(([x, y], i) => dots[i].setAttribute('transform', `translate(${axes[x] * 48} ${axes[y] * 48})`));
+    [2, 5].forEach((a, i) => fills[i].style.transform = `scaleX(${(axes[a] + 1) / 2})`);
+    lights.forEach((l, i) => l.classList.toggle('hit', !!pressed(i)));
+  };
+}
+const drawSent = panel($('sent')), drawGot = panel($('got'));
+
+function drawPins() {
+  if (!rows.length) for (let p = 0; p < 20; p++) {
+    const b = make('button', 'pin'), now = make('span', 'now'); b.append(make('b', '', pinName(p)), make('span'), now);
+    b.onclick = () => choose(p); $('pins').append(b); rows.push({ b, name: b.children[1], now });
+  }
+  rows.forEach((r, p) => {
+    const c = pins[p]; r.b.disabled = !c; r.name.textContent = c ? does(c) : ''; r.b.classList.toggle('off', !c || c.mode === OFF); r.b.setAttribute('aria-pressed', p === chosen);
+  });
+}
+
+function drawLive() {
+  requestAnimationFrame(drawLive);
+  const pad = [...navigator.getGamepads()].find(g => g && /adaptive|leonardo|2341/i.test(g.id));
+  if (pad) {
+    $('got').hidden = false; $('padname').textContent = 'Working: ' + pad.id;
+    drawGot(range(6, i => pad.axes[i] ?? 0), i => pad.buttons[i] && pad.buttons[i].pressed);
+  }
+  drawCentre();
+  if (!live) return;
+  rows.forEach((r, p) => {
+    const c = pins[p], v = live[p]; if (!c) return;
+    const text = c.mode >= PPM ? 'sending' : isAnalog(c) ? (v < 0 ? 'unplugged' : String(v)) : v ? 'pressed' : '';
+    if (r.now.textContent !== text) r.now.textContent = text;
+    r.now.classList.toggle('hit', text === 'pressed');
+  });
+  drawSent(live.slice(20, 26).map(v => (v - 512) / 512), i => live[26] >> i & 1);
+}
+
+// ---------- settings of one pin ----------
+function fill(select, list, value) { select.replaceChildren(...list.map(([v, t]) => { const o = make('option', '', t); o.value = v; return o; })); select.value = value; }
+function choose(p) {
+  if (calibration) stopCalibration(false);
+  chosen = p; const c = pins[p]; drawPins(); if (!c) return;
+  $('title').textContent = 'Pin ' + pinName(p); $('form').hidden = false; $('note').textContent = '';
+  fill($('mode'), MODES.map((m, i) => [i, m]).filter(([i]) => PIN_OF[i] !== undefined ? PIN_OF[i] === p : i < AXIS || ANALOG.includes(p)), c.mode);
+  $('ftarget').hidden = c.mode === OFF || c.mode >= PPM; $('frev').hidden = c.mode === OFF || c.mode >= PPM; if (c.mode !== OFF) fill($('target'), TARGETS[c.mode], c.target);
+  $('invert').checked = c.flags & 1; $('slider').checked = c.flags & 2; $('dead').value = c.dead;
+  $('analog').hidden = !isAnalog(c); $('fdead').hidden = !!(c.flags & 2);
+  if (c.mode >= PPM) $('note').textContent = 'Channels 1-6 are X, Y, Z, Rx, Ry, Rz. The rest are the buttons. Take the switch out of this jack first.';
+  $('caltext').textContent = `Range ${c.low} to ${c.high}` + (c.flags & 2 ? '' : `, rests at ${c.mid}`);
+}
+const line = (p, c) => ['P', p, c.mode, c.target, c.flags, c.dead, c.low, c.mid, c.high].join(' ');
+const change = values => send(line(chosen, { ...pins[chosen], ...values }));
+$('mode').onchange = e => { const mode = +e.target.value; change({ mode, target: mode ? TARGETS[mode][0][0] : 0 }); };
+$('target').onchange = e => change({ target: +e.target.value });
+$('invert').onchange = $('slider').onchange = () => change({ flags: ($('invert').checked ? 1 : 0) | ($('slider').checked ? 2 : 0) });
+$('dead').onchange = e => change({ dead: +e.target.value });
+$('form').onsubmit = e => e.preventDefault();
+
+$('calibrate').onclick = () => {
+  if (calibration) return stopCalibration(true);
+  if (!live || live[chosen] < 0) return $('note').textContent = 'Plug this stick or slider in first.';
+  calibration = { p: chosen, mid: live[chosen], low: 1023, high: 0 }; $('note').textContent = '';
+  $('calibrate').textContent = 'Finish'; $('caltext').textContent = 'Move it all the way in every direction, then press Finish.';
+};
+function stopCalibration(use) {
+  const { p, mid, low, high } = calibration, c = pins[p]; calibration = null; $('calibrate').textContent = 'Calibrate';
+  if (!use) return;
+  if (high - low < 200) { $('note').textContent = 'It hardly moved, so nothing was changed. Try again.'; return choose(p) || ($('note').textContent = 'It hardly moved, so nothing was changed. Try again.'); }
+  const centre = c.flags & 2 ? Math.round((low + high) / 2) : mid;
+  send(line(p, { ...c, low, high, mid: centre }));
+}
+
+// ---------- guided calibration ----------
+// Needs only the two ends of each control. The wheel's middle is halfway between them.
+const CONTROLS = [
+  { name: 'Steering', axis: 0, move: 'Turn the wheel to one edge, then to the other edge. Do it twice.', hold: 'Now hold the wheel at the LEFT edge and press Next.' },
+  { name: 'Throttle', axis: 2, move: 'Press the throttle all the way, then let go. Do it twice.', hold: 'Now let go of the throttle and press Next.' },
+  { name: 'Brake', axis: 5, move: 'Press the brake all the way, then let go. Do it twice.', hold: 'Now let go of the brake and press Next.' }];
+const LEAST = 150;   // a smaller movement than this is not a full press or turn
+let guide;
+const found = () => guide.pin ?? -1;
+function startGuide(list) { guide = { at: -1, done: [], list }; $('wizard').hidden = false; $('guide').disabled = true; $('wizard').scrollIntoView({ block: 'center' }); nextControl(); }
+function stopGuide(text) { guide = null; $('wizard').hidden = true; $('guide').disabled = !writer; if (text) $('note').textContent = text; }
+function nextControl() {
+  Object.assign(guide, { at: guide.at + 1, pin: undefined, low: Array(20).fill(1023), high: Array(20).fill(0), holding: false });
+  const c = guide.list[guide.at];
+  if (!c) return finishGuide();
+  $('wstep').textContent = guide.list.length > 1 ? `${guide.at + 1} of ${guide.list.length}: ${c.name}` : c.name; $('wtext').textContent = c.move; $('wnext').textContent = 'Next'; $('wnext').disabled = true;
+}
+function watchGuide(v) {
+  if (!guide) return;
+  if (!guide.holding) {
+    const used = guide.done.map(d => d.p); let widest = 0;
+    ANALOG.forEach(p => {
+      if (!pins[p] || !isAnalog(pins[p]) || v[p] < 0 || used.includes(p)) return;
+      guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]);
+      const w = guide.high[p] - guide.low[p]; if (w > widest) { widest = w; if (w >= LEAST) guide.pin = p; }
+    });
+  } else { const p = guide.pin; if (v[p] >= 0) { guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]); } }
+  const p = found(), ok = p >= 0;
+  $('wnext').disabled = !ok; $('wrange').style.left = ok ? guide.low[p] / 10.23 + '%' : 0; $('wrange').style.width = ok ? (guide.high[p] - guide.low[p]) / 10.23 + '%' : 0;
+  $('wnow').hidden = !ok; if (ok) $('wnow').style.left = v[p] / 10.23 + '%';
+  $('wfound').textContent = ok ? `Found on pin ${pinName(p)}. Reaches ${guide.low[p]} to ${guide.high[p]}.` : 'Waiting for movement.';
+}
+$('wnext').onclick = () => {
+  if (!guide || found() < 0) return;
+  if (!guide.holding) { guide.holding = true; $('wtext').textContent = guide.list[guide.at].hold; return; }
+  const p = guide.pin, v = live[p], low = guide.low[p], high = guide.high[p]; if (v < 0) return;
+  if (Math.min(v - low, high - v) > (high - low) * .3) { $('wfound').textContent = 'It is in the middle. ' + guide.list[guide.at].hold; return; }
+  guide.done.push({ p, axis: guide.list[guide.at].axis, low, high, flip: high - v < v - low }); nextControl();
+};
+$('wskip').onclick = () => nextControl();
+$('wstop').onclick = () => stopGuide('Nothing was changed.');
+$('guide').onclick = () => startGuide(CONTROLS);
+$('wheel').onclick = () => startGuide(CONTROLS.slice(0, 1));
+async function finishGuide() {
+  const done = guide.done; if (!done.length) return stopGuide('Nothing was changed.');
+  const sets = done.map(({ p, axis, low, high, flip }) => {
+    const pedal = axis !== 0, edge = Math.round((high - low) * (pedal ? .03 : .01)) + 1, a = low + edge, z = high - edge;   // the ends are always reached
+    return [p, { mode: AXIS, target: axis, flags: (pedal ? 2 : 0) | (flip ? 1 : 0), dead: 0, low: a, mid: Math.round((a + z) / 2), high: z }];
+  });
+  // Another input must not steer or brake too, so it takes an axis nobody uses.
+  const pinsNow = pins.map(c => ({ ...c })); sets.forEach(([p, c]) => { pinsNow[p] = c; });
+  const mine = sets.map(s => s[0]), wanted = sets.map(s => s[1].target);
+  pinsNow.forEach((c, p) => {
+    if (c.mode !== AXIS || mine.includes(p) || !wanted.includes(c.target)) return;
+    const free = range(6, i => i).find(a => !pinsNow.some((o, q) => q !== p && o.mode === AXIS && o.target === a));
+    if (free !== undefined) { c = pinsNow[p] = { ...c, target: free }; sets.push([p, c]); }
+  });
+  stopGuide(); for (const [p, c] of sets) await send(line(p, c));
+  await send('W'); $('note').textContent = 'Calibrated and saved on the board: ' + done.map(d => CONTROLS.find(c => c.axis === d.axis).name.toLowerCase()).join(', ') + '.';
+}
+
+// ---------- wheel centre ----------
+// Halfway between the two calibrated edges. Shows which way to turn, so the wheel can be mounted dead straight.
+function drawCentre() {
+  const p = live ? pins.findIndex((c, i) => c.mode === AXIS && c.target === 0 && live[i] >= 0) : -1;
+  $('centre').hidden = p < 0 || !!guide; if (p < 0) return;
+  const c = pins[p], off = (live[p] - c.mid) * (c.flags & 1 ? -1 : 1), there = Math.abs(off) <= 1;
+  const part = Math.max(-1, Math.min(1, off / ((c.high - c.low) / 2)));
+  $('cbig').textContent = there ? 'Exact centre. Mount the wheel straight now.' : `Turn ${off < 0 ? 'right' : 'left'} ${Math.abs(off)}`;
+  $('cbig').classList.toggle('hit', there); $('cnow').style.left = 50 + part * 50 + '%';
+  $('ctext').textContent = `Centre ${c.mid}, now ${live[p]}. Edges ${c.low} and ${c.high}, pin ${pinName(p)}.`;
+}
+
+// ---------- board connection ----------
+function log(text) { const l = $('log'); l.textContent = (l.textContent + text + '\n').slice(-6000); l.scrollTop = l.scrollHeight; }
+async function send(text) { if (!writer) return; log('> ' + text); await writer.write(new TextEncoder().encode(text + '\n')); }
+function setDirty(v) { dirty = v; $('save').textContent = v ? 'Save to board' : 'Saved'; $('save').disabled = !v || !writer; }
+
+function receive(text) {
+  const [kind, ...rest] = text.trim().split(' ');
+  if (kind === 'L') {
+    const v = rest.map(Number); if (v.length !== 27 || v.some(Number.isNaN)) return;
+    live = v; watchGuide(v);
+    if (calibration && v[calibration.p] >= 0) { calibration.low = Math.min(calibration.low, v[calibration.p]); calibration.high = Math.max(calibration.high, v[calibration.p]); }
+    return;
+  }
+  log(text);
+  if (kind === 'I') { ready = true; $('status').textContent = `Connected, version ${rest[1]}`; $('status').className = 'on'; }
+  if (kind === 'P') {
+    const [p, mode, target, flags, dead, low, mid, high] = rest.map(Number), next = { mode, target, flags, dead, low, mid, high };
+    if (pins[p] && JSON.stringify(pins[p]) !== JSON.stringify(next)) setDirty(true);
+    pins[p] = next; drawPins(); if (p === chosen && !calibration) choose(p);
+  }
+  if (kind === 'E') { if (chosen >= 0 && pins[chosen]) choose(chosen); $('note').textContent = 'The board refused that: ' + rest.join(' ') + '.'; }
+  if (kind === 'K' && rest[0] === 'W') setDirty(false);
+  if (kind === 'K' && rest[0] === 'D') { send('?'); setDirty(true); }
+}
+
+let ready = false, reader;
+async function open(p) {
+  port = p; ready = false;
+  await port.open({ baudRate: 115200 });
+  await port.setSignals?.({ dataTerminalReady: true });
+  writer = port.writable.getWriter(); reader = port.readable.getReader();
+  $('connect').textContent = 'Disconnect'; $('status').textContent = 'Connecting';
+  for (const id of ['guide', 'export', 'import', 'reset']) $(id).disabled = false;
+  setDirty(false); pins.length = 0; read();
+  await send('?'); await send('S 1');
+  setTimeout(() => { if (writer && !ready) $('status').textContent = 'This board has other firmware. Run flash.sh first.'; }, 1500);
+}
+async function read() {
+  const decode = new TextDecoder(); let rest = '';
+  try {
+    for (;;) { const { value, done } = await reader.read(); if (done) break; const lines = (rest + decode.decode(value, { stream: true })).split('\n'); rest = lines.pop(); lines.forEach(receive); }
+  } catch { /* the cable was pulled out */ }
+  await close();
+}
+async function close() {
+  const p = port; if (!p) return; port = null;
+  try { reader.releaseLock(); writer.releaseLock(); await p.close(); } catch {}
+  writer = null; live = null; calibration = null; pins.length = 0; chosen = -1; $('calibrate').textContent = 'Calibrate';
+  $('status').textContent = 'Not connected'; $('status').className = ''; $('connect').textContent = 'Connect'; $('title').textContent = 'Choose a pin'; $('form').hidden = true;
+  stopGuide(); for (const id of ['guide', 'save', 'export', 'import', 'reset']) $(id).disabled = true;
+  rows.forEach(r => { r.now.textContent = ''; r.now.classList.remove('hit'); }); drawPins();
+}
+async function attempt(p) { try { await open(p); } catch { port = writer = null; $('status').textContent = 'The board is busy. Close the Arduino IDE or other windows using it.'; } }
+$('connect').onclick = async () => {
+  if (port) { await send('S 0'); return reader.cancel(); }
+  let p; try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x2341 }, { usbVendorId: 0x2a03 }] }); } catch { return; }
+  attempt(p);
+};
+$('save').onclick = () => send('W');
+$('reset').onclick = () => { if (confirm('Replace every pin with the standard setup?')) send('D'); };
+$('export').onclick = () => { const a = make('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pins, null, 1)], { type: 'application/json' })); a.download = 'joystick-setup.json'; a.click(); URL.revokeObjectURL(a.href); };
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const list = JSON.parse(await f.text()); if (!Array.isArray(list) || list.length !== 20 || list.some(c => Object.values(c).some(v => !Number.isInteger(v)))) throw 0;
+    for (let p = 0; p < 20; p++) await send(line(p, list[p]));
+  } catch { $('note').textContent = 'That file is not a joystick setup.'; }
+};
+$('try').onkeydown = e => { $('lastkey').textContent = 'Key: ' + (e.key === ' ' ? 'Space' : e.key); };
+$('try').onmousedown = e => { $('lastkey').textContent = 'Mouse button: ' + ['left', 'middle', 'right'][e.button]; };
+$('try').onwheel = () => { $('lastkey').textContent = 'Scroll'; };
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+drawPins(); drawLive();
+if (!navigator.serial) { $('connect').disabled = true; $('status').textContent = 'Open this page in Google Chrome or Microsoft Edge.'; }
+else navigator.serial.getPorts().then(list => { if (list.length === 1 && !port) attempt(list[0]); });
+</script>
