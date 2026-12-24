@@ -1,5 +1,5 @@
-// A pretend board for the app: answers the serial commands the way the firmware does. Used by tests/app.mjs and for screenshots of the desktop app.
-module.exports = function pretendBoard() {
+// A pretend board: answers the serial commands the way the firmware does. The app uses it for "Try without a board", the tests and the README pictures use it too.
+function makePretendBoard() {
   const cfg = Array.from({ length: 20 }, (_, p) => [p, p > 13 ? 4 : p > 1 && p < 11 ? 1 : 0, p > 13 ? [0, 1, 4, 3, 2, 5][p - 14] : Math.max(0, p < 11 ? p - 2 : 0), 0, 13, 0, 512, 1023]);
   const raw = Array(20).fill(0).fill(-1, 14); raw[14] = 155; raw[15] = 156; raw[19] = 611; const old = location.hash === '#old', src = [1, 2, 3, 4, 71, 8, 6, 5, 9, 10, 11, 12, 13, 14, 15, 16], slots = [{ used: 1, name: '', cfg: JSON.stringify(cfg), src: JSON.stringify(src) }, {}, {}, {}]; let at = 0;
   window.board = { raw, cfg, src, slots, sent: [], axes: [512, 512, 0, 512, 512, 0] };
@@ -14,6 +14,7 @@ module.exports = function pretendBoard() {
       else if (a[0] === 'W') { Object.assign(slots[at], { used: 1, cfg: JSON.stringify(cfg), src: JSON.stringify(src) }); reply('K W'); }
       else if (a[0] === 'U') { at = +a[1]; if (slots[at].used) { JSON.parse(slots[at].cfg).forEach((c, i) => { cfg[i] = c; }); JSON.parse(slots[at].src).forEach((v, i) => { src[i] = v; }); } reply('K U'); } else if (a[0] === 'P') { cfg[a[1]] = a.slice(1).map(Number); reply(l); } else reply('K ' + a[0]); } } });
     setInterval(() => { if (!old) reply('C ' + src.map(v => { const f = v & 63, x = f > 0 && f < 7 ? board.axes[f - 1] : f === 24 ? 512 + (board.axes[2] - board.axes[5]) / 2 : 0; return Math.round(v & 128 ? 1023 - x : x); }).join(' ')); }, 60); setInterval(() => reply('L ' + [...raw, ...board.axes, 0].join(' ')), 20); }, close: async () => {}, setSignals: async () => {} };
-  Object.defineProperty(navigator, 'serial', { value: { getPorts: async () => [port], requestPort: async () => port } });
-};
-if (typeof process !== 'undefined' && process.type === 'renderer') module.exports();   // loaded as an Electron preload script: start at once
+  port.animate = () => setInterval(() => { const t = Date.now() / 900; board.raw[14] = Math.round(512 + 380 * Math.cos(t)); board.raw[15] = Math.round(512 + 380 * Math.sin(t)); board.axes[0] = board.raw[14]; board.axes[1] = board.raw[15]; }, 30);   // a stick going round, so there is something to see
+  return port;
+}
+if (typeof module !== 'undefined') module.exports = makePretendBoard;

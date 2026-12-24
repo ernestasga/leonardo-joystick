@@ -1,7 +1,7 @@
 {
   "name": "adaptive-controller",
   "productName": "Adaptive Controller",
-  "version": "2.2.0-beta.2",
+  "version": "2.2.0-beta.3",
   "description": "Set up the Adaptive Controller: pins, calibration, profiles and radio channels",
   "homepage": "https://github.com/ernestasga/leonardo-joystick",
   "author": "Ernestas G",
@@ -19,8 +19,12 @@
     ],
     "extraResources": [
       {
-        "from": "../app/index.html",
-        "to": "web/index.html"
+        "from": "../app",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "demo.js"
+        ]
       }
     ],
     "artifactName": "Adaptive-Controller-${version}-${os}-${arch}.${ext}",

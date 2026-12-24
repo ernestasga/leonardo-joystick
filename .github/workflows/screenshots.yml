@@ -3,7 +3,7 @@ name: Screenshots
 on:
   workflow_dispatch:
   push:
-    paths: ['app/**', 'desktop/main.js', 'tests/pretend-board.cjs', '.github/workflows/screenshots.yml']
+    paths: ['app/**', 'desktop/main.js', '.github/workflows/screenshots.yml']
 jobs:
   shot:
     strategy:

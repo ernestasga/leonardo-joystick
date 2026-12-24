@@ -35,12 +35,14 @@ input[type=checkbox]{appearance:none;width:52px;min-height:30px;height:30px;bord
 .steps{margin:0;padding-left:1.3em;color:var(--soft)}.steps li{margin-bottom:6px}.steps b{color:var(--ink)}
 #radiostate.live{color:var(--on);font-weight:600}#radiostate.live:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--on);margin-right:8px;animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.3}}
 #wroles label{display:flex;gap:8px;align-items:center}
+.jack{display:grid;grid-template-columns:70px minmax(220px,1.2fr) minmax(170px,1fr);gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.jack b{font-size:1.1rem}.jack small{grid-column:2/-1;color:var(--soft);font-size:.92rem}.jack select{width:100%;min-width:0}
+.pads figure.idle .dot{opacity:.25}.pads figure div{display:flex;gap:6px;justify-content:center;margin-top:8px}.pads select{min-height:36px;padding:4px 8px;font-size:.92rem}
 .now{justify-self:end;font-size:.9rem;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}.now.hit{background:var(--on);color:var(--onink)!important;border-radius:6px;padding:1px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .field{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;margin-bottom:10px}.field input:not([type=checkbox]),.field select{min-width:0;width:100%}
 #note:not(:empty){color:var(--warn);font-weight:600}#try{width:100%;min-height:74px;resize:vertical;font:inherit;color:inherit;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:10px}
 #log{height:150px;overflow:auto;margin:10px 0 0;background:var(--well);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}summary{cursor:pointer;min-height:32px}
-@media(max-width:940px){.ax{grid-template-columns:40px 1fr 50px}.ax .bar,.ax .where,.ax label,.ax button{grid-column:2/-1}.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
+@media(max-width:940px){.ax{grid-template-columns:40px 1fr 50px}.ax .bar,.ax .where,.ax label,.ax button{grid-column:2/-1}.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.jack{grid-template-columns:1fr}.jack small{grid-column:1}.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
 </style>
 
 <header>
@@ -58,11 +60,12 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
     <div class="row"><button id="wnext" class="main">Next</button><button id="wskip">Skip</button><button id="wstop">Cancel</button></div>
   </section>
   <p id="note" role="alert"></p>
+  <div id="offline" class="notice row"><span class="grow">Settings live on the board, so connect it to change anything. No board at hand?</span><button id="demo">Try without a board</button></div>
 
   <div id="drive" class="page" role="tabpanel">
     <section class="wide"><div class="row" style="margin-bottom:6px"><h2 style="margin:0 auto 0 0">Sticks and axes</h2><button id="setup1" class="main" disabled>Set up a control</button></div>
       <p>Any socket can carry any control. Press Set up a control, move the stick, wheel or pedal, and say what it is. Each axis can be reversed or calibrated again here.</p>
-      <div class="pads"><figure id="pad1" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg>Stick, X and Y</figure><figure id="pad2" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg>Second stick, Rx and Ry</figure></div>
+      <div class="pads"><figure id="pad1"><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg><div></div></figure><figure id="pad2"><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg><div></div></figure></div>
       <div id="axes"></div></section>
     <section><h2>Steering</h2>
       <svg id="wheelpic" viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-58v9" stroke="var(--soft)" stroke-width="3"/><g id="wheelturn" fill="none" stroke="var(--ink)" stroke-linecap="round"><circle r="42" stroke-width="9"/><path d="M-38 0H38M0 0V38" stroke-width="8"/><circle r="9" fill="var(--ink)"/><path d="M0-46v8" stroke="var(--on)" stroke-width="9"/></g></svg>
@@ -74,13 +77,11 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   </div>
 
   <div id="radio" class="page" role="tabpanel" hidden>
-    <section class="wide"><h2>Send to a radio</h2>
-      <p class="notice" style="margin-bottom:14px">Take the propellers off, or lift the wheels, before you switch this on. Take any switch out of the jack first. Do not save or change profile while flying.</p>
-      <label class="switch"><input type="checkbox" id="crsf"><b>CRSF, jack 2</b><small>16 channels. For ExpressLRS and Crossfire transmitter modules.</small></label>
-      <label class="switch"><input type="checkbox" id="ppm"><b>PPM, jack 1</b><small>First 8 channels. For the trainer port of a radio.</small></label>
-      <p id="radiostate" style="margin:0"></p></section>
-    <section class="wide"><h2>The two jacks as switches</h2><p>A jack that is not sending to a radio takes an external switch or button. Choose what each one presses.</p>
-      <label class="field"><span>Jack 1 (SW1)</span><select id="sw1" disabled></select></label><label class="field" style="margin:0"><span>Jack 2 (SW2)</span><select id="sw2" disabled></select></label></section>
+    <section class="wide"><h2>The two jacks</h2><p>Each 3.5 mm jack is either an input for an external switch or an output to a radio. Choose here.</p>
+      <p class="notice" style="margin-bottom:14px">Before choosing a radio output: take the propellers off, or lift the wheels, and take any switch out of that jack. Do not save or change profile while flying.</p>
+      <div class="jack"><b>Jack 1</b><select id="jack1" aria-label="Jack 1 does" disabled><option value="off">Nothing</option><option value="switch">Switch or button input (SW1)</option><option value="radio">Radio output: PPM, 8 channels</option></select><select id="sw1" aria-label="Jack 1 presses" disabled></select><small>PPM goes to the trainer port of a radio.</small></div>
+      <div class="jack"><b>Jack 2</b><select id="jack2" aria-label="Jack 2 does" disabled><option value="off">Nothing</option><option value="switch">Switch or button input (SW2)</option><option value="radio">Radio output: CRSF, 16 channels</option></select><select id="sw2" aria-label="Jack 2 presses" disabled></select><small>CRSF goes to an ExpressLRS or Crossfire transmitter module.</small></div>
+      <p id="radiostate" style="margin:12px 0 0"></p></section>
     <section class="wide"><h2>How to use it</h2><ol class="steps">
       <li><b>Choose the output.</b> CRSF goes to the signal pin of an ExpressLRS or Crossfire transmitter module. PPM goes to the trainer port of a radio.</li>
       <li><b>Connect the jack.</b> The tip carries the signal and the sleeve is ground. It is a 5 V signal, so check what your module accepts.</li>
@@ -111,6 +112,7 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   </div>
 </main>
 
+<script src="demo.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -148,6 +150,14 @@ const axisRows = AXES.map((n, a) => {
   cal.onclick = () => startSetup(a);
   row.append(make('b', '', n), make('span', '', AXIS_USE[a]), bar, out, where, rev, cal); $('axes').append(row); return { row, dot, out, where, box, cal };
 });
+// Two pads, each drawing any two axes against each other. The choice is kept on this computer.
+let padSets = [[0, 1], [3, 4]]; try { const kept = JSON.parse(localStorage.getItem('pads')); if (kept?.length === 2 && kept.flat().every(a => a >= 0 && a < 6)) padSets = kept; } catch {}
+padSets.forEach((set, i) => ['across', 'up and down'].forEach((way, k) => {
+  const pick = make('select'); pick.setAttribute('aria-label', `Pad ${i + 1}, ${way}`); pick.title = `Pad ${i + 1}, ${way}`;
+  pick.replaceChildren(...AXES.map((n, a) => { const o = make('option', '', n); o.value = a; return o; })); pick.value = set[k];
+  pick.onchange = () => { set[k] = +pick.value; try { localStorage.setItem('pads', JSON.stringify(padSets)); } catch {} };
+  $('pad' + (i + 1)).querySelector('div').append(pick);
+}));
 function drawAxes(v) {   // every axis: where it comes from and what it sends
   axisRows.forEach((r, a) => {
     const p = pinOfAxis(a), plugged = p >= 0 && !!live && live[p] >= 0, text = p < 0 ? 'not set up' : 'pin ' + pinName(p) + (plugged || !live ? '' : ', unplugged');
@@ -155,7 +165,7 @@ function drawAxes(v) {   // every axis: where it comes from and what it sends
     r.row.classList.toggle('idle', !plugged); r.box.disabled = p < 0 || !writer; r.cal.disabled = !writer || !!guide; if (p >= 0) r.box.checked = !!(pins[p].flags & 1);
     r.dot.style.left = (plugged ? v[a] / 10.23 : 50) + '%'; const part = plugged ? Math.round(v[a] / 10.23) + '%' : ''; if (r.out.textContent !== part) r.out.textContent = part;
   });
-  [['pad1', 0, 1], ['pad2', 3, 4]].forEach(([id, x, y]) => { const on = isPlugged(x) && isPlugged(y); $(id).hidden = !on; if (on) { const d = $(id).querySelector('.dot'); d.setAttribute('cx', (v[x] - 512) / 512 * 38); d.setAttribute('cy', (v[y] - 512) / 512 * 38); } });
+  padSets.forEach(([x, y], i) => { const f = $('pad' + (i + 1)), on = isPlugged(x) && isPlugged(y), d = f.querySelector('.dot'); f.classList.toggle('idle', !on); d.setAttribute('cx', on ? (v[x] - 512) / 512 * 38 : 0); d.setAttribute('cy', on ? (v[y] - 512) / 512 * 38 : 0); });
 }
 function drawSent(v) {   // v: X Y Z Rx Ry Rz, 0-1023
   $('wheelturn').setAttribute('transform', `rotate(${(v[0] - 512) / 512 * 135})`);
@@ -345,23 +355,25 @@ function drawChannels() {
     const lost = f >= 1 && f <= 6 && !isPlugged(f - 1), none = isButton(f) && !pins.some(c => c.mode === BUTTON && c.target === f - 7), text = lost ? 'Nothing is connected for this, so it does not move.' : none ? 'No pin is set as this button.' : ''; if (r.warn.textContent !== text) r.warn.textContent = text;
   });
 }
-const JACKS = [['sw1', 9, PPM, 'PPM'], ['sw2', 1, CRSF, 'CRSF']];   // select, pin, its radio mode
-JACKS.forEach(([id, pin]) => { $(id).onchange = e => { const v = +e.target.value; send(line(pin, { ...pins[pin], mode: v < 0 ? OFF : BUTTON, target: Math.max(0, v) })); }; });
+const JACKS = [['jack1', 'sw1', 9, PPM, 7], ['jack2', 'sw2', 1, CRSF, 8]];   // what it does, which button, pin, its radio mode, the button it presses at first
+JACKS.forEach(([id, sw, pin, radio, first]) => {
+  $(id).onchange = e => { const v = e.target.value, c = pins[pin]; send(line(pin, { ...c, ...(v === 'radio' ? { mode: radio, target: 0 } : v === 'switch' ? { mode: BUTTON, target: c.mode === BUTTON ? c.target : first } : { mode: OFF, target: 0 }) })); };
+  $(sw).onchange = e => send(line(pin, { ...pins[pin], mode: BUTTON, target: +e.target.value }));
+});
 function drawJacks() {
-  JACKS.forEach(([id, pin, radio, name]) => {
-    const c = pins[pin], sending = c?.mode === radio, e = $(id); e.disabled = !c || sending || !writer;
-    if (document.activeElement === e) return;
-    fill(e, sending ? [[-2, `Sending ${name} to a radio`]] : [[-1, 'Nothing'], ...range(16, i => [i, 'Joystick button ' + (i + 1)]), ...(c && c.mode !== OFF && c.mode !== BUTTON ? [[-3, does(c) + ' (set on the Pins page)']] : [])], sending ? -2 : !c || c.mode === OFF ? -1 : c.mode === BUTTON ? c.target : -3);
+  JACKS.forEach(([id, sw, pin, radio]) => {
+    const c = pins[pin], e = $(id), b = $(sw), does = !c || c.mode === OFF ? 'off' : c.mode === radio ? 'radio' : 'switch'; e.disabled = !c || !writer;
+    if (document.activeElement !== e) e.value = does;
+    b.hidden = does !== 'switch'; b.disabled = !c || !writer; if (does !== 'switch' || document.activeElement === b) return;
+    fill(b, [...range(16, i => [i, 'Presses joystick button ' + (i + 1)]), ...(c.mode !== BUTTON ? [[-1, 'Set on the Pins page']] : [])], c.mode === BUTTON ? c.target : -1);
   });
 }
 function drawRadio() {
   drawJacks();
-  const p = pins[9]?.mode === PPM, c = pins[1]?.mode === CRSF; $('ppm').checked = p; $('crsf').checked = c; $('ppm').disabled = $('crsf').disabled = pins.length !== 20;
+  const p = pins[9]?.mode === PPM, c = pins[1]?.mode === CRSF;
   $('radiostate').className = p || c ? 'live' : '';
-  $('radiostate').textContent = p || c ? `Sending ${[c && 'CRSF', p && 'PPM'].filter(Boolean).join(' and ')} now. If you save, it also starts sending when the board gets power.` : 'Off. The joystick still works on the computer.';
+  $('radiostate').textContent = p || c ? `Sending ${[c && 'CRSF', p && 'PPM'].filter(Boolean).join(' and ')} now. If you save, it also starts sending when the board gets power.` : 'No radio output. The joystick still works on the computer.';
 }
-$('ppm').onchange = e => send(line(9, { ...pins[9], ...(e.target.checked ? { mode: PPM, target: 0 } : { mode: BUTTON, target: 7 }) }));
-$('crsf').onchange = e => send(line(1, { ...pins[1], mode: e.target.checked ? CRSF : OFF, target: 0 }));
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = async () => {
   for (const [i, s] of PRESETS[b.dataset.preset].entries()) await send(`M ${i} ${s}`);
   const a = active(); if (a && !a.name) await rename(b.dataset.preset);
@@ -395,7 +407,7 @@ function receive(text) {
   }
   if (kind === 'C') { rest.map(Number).forEach((v, i) => { values[i] = v; }); return; }
   log(text);
-  if (kind === 'I') { ready = true; $('status').textContent = `Connected, version ${rest[1]}`; $('status').className = 'on'; }
+  if (kind === 'I') { ready = true; $('status').textContent = pretend ? 'Pretend board, nothing real is changed' : `Connected, version ${rest[1]}`; $('status').className = 'on'; }
   if (kind === 'P') {
     const [p, mode, target, flags, dead, low, mid, high] = rest.map(Number), next = { mode, target, flags, dead, low, mid, high };
     if (pins[p] && JSON.stringify(pins[p]) !== JSON.stringify(next)) setDirty(true);
@@ -410,13 +422,14 @@ function receive(text) {
   if (kind === 'K' && rest[0] === 'D') { send('?'); setDirty(true); }
 }
 
-let ready = false, reader;
+let ready = false, reader, pretend = false;
+$('demo').onclick = () => { const p = makePretendBoard(); pretend = true; p.animate(); attempt(p); };
 async function open(p) {
   port = p; ready = false;
   await port.open({ baudRate: 115200 });
   await port.setSignals?.({ dataTerminalReady: true });
   writer = port.writable.getWriter(); reader = port.readable.getReader();
-  $('connect').textContent = 'Disconnect'; $('status').textContent = 'Connecting';
+  $('connect').textContent = 'Disconnect'; $('status').textContent = 'Connecting'; $('offline').hidden = true;
   for (const id of ['guide', 'setup1', 'export', 'import', 'reset']) $(id).disabled = false;
   setDirty(false); pins.length = 0; read();
   await send('?'); await send('S 1');
@@ -433,7 +446,7 @@ async function close() {
   const p = port; if (!p) return; port = null;
   try { reader.releaseLock(); writer.releaseLock(); await p.close(); } catch {}
   writer = null; live = null; calibration = null; pins.length = sources.length = profiles.length = 0; drawProfiles(); drawSources(); drawRadio(); $('old').hidden = true; chosen = -1; $('calibrate').textContent = 'Calibrate';
-  $('status').textContent = 'Not connected'; $('status').className = ''; $('connect').textContent = 'Connect'; $('title').textContent = 'Choose a pin'; $('form').hidden = true; $('hint').hidden = false;
+  $('status').textContent = 'Not connected'; $('status').className = ''; $('offline').hidden = false; pretend = false; $('connect').textContent = 'Connect'; $('title').textContent = 'Choose a pin'; $('form').hidden = true; $('hint').hidden = false;
   stopGuide(); for (const id of ['guide', 'setup1', 'save', 'export', 'import', 'reset']) $(id).disabled = true;
   rows.forEach(r => { r.now.textContent = ''; r.now.classList.remove('hit'); }); drawPins();
 }

@@ -1,10 +1,11 @@
 // The app against a pretend board. Run: node tests/app.mjs   (needs Google Chrome and playwright-core; PLAYWRIGHT=<path to its index.mjs> if it is not installed here)
-import pretendBoard from './pretend-board.cjs';
+import { createRequire } from 'module';
+const makePretendBoard = createRequire(import.meta.url)('../app/demo.js');
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const b = await chromium.launch({ channel: 'chrome' }), page = await b.newPage({ viewport: { width: 1300, height: 900 } });
 let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'pass' : 'FAIL', n, more); };
 page.on('pageerror', e => check('no errors', false, e.message));
-await page.addInitScript(pretendBoard);
+await page.addInitScript(`{ const port = (${makePretendBoard})(); Object.defineProperty(navigator, 'serial', { value: { getPorts: async () => [port], requestPort: async () => port } }); }`);
 await page.goto(new URL('../app/index.html', import.meta.url).href); await page.waitForSelector('#status.on');
 const set = (p, v) => page.evaluate(([p, v]) => { board.raw[p] = v; }, [p, v]).then(() => page.waitForTimeout(70)), text = s => page.textContent(s), next = () => page.click('#wnext');
 await page.click('#guide'); check('Next waits for movement', await page.isDisabled('#wnext'));
@@ -37,15 +38,16 @@ check('a new profile starts as a copy and is not saved yet', (await now(() => bo
 await tab('radio'); await page.click('[data-preset=Drone]'); await pause();
 check('drone order and arming on 5', JSON.stringify(await now(() => board.src.slice(0, 6))) === '[1,2,3,4,71,8]' && (await text(pill(2))) === 'Drone', JSON.stringify(await now(() => board.src)));
 check('missing pitch stick is pointed out', /Nothing is connected/.test(await text('.ch:nth-child(2) em')) && (await text('.ch:nth-child(1) em')) === '');
-check('radio starts off', !(await page.isChecked('#crsf')) && !(await page.isChecked('#ppm')));
-await page.check('#crsf'); await page.check('#ppm'); await pause();
+const jack = id => page.inputValue(id);
+check('radio starts off', (await jack('#jack2')) !== 'radio' && (await jack('#jack1')) !== 'radio');
+await page.selectOption('#jack2', 'radio'); await page.selectOption('#jack1', 'radio'); await pause();
 check('both outputs on', (await now(() => board.cfg[1][1] + ' ' + board.cfg[9][1])) === '7 6' && /CRSF and PPM/.test(await text('#radiostate')));
 await page.selectOption('.ch:nth-child(4) select', '24'); await page.check('.ch:nth-child(4) input'); await pause(); check('channel source and reverse', (await now(() => board.src[3])) === (24 | 128));
 await page.evaluate(() => { board.axes = [660, 512, 740, 512, 512, 0]; }); await page.waitForTimeout(150); await shot('radio'); await page.click('#save'); await pause(); check('saved', await page.isDisabled('#save'));
 await page.click(pill(1)); await pause();
-check('back in the first profile everything is as before', !(await page.isChecked('#crsf')) && (await now(() => board.src[3])) === 4 && await page.isDisabled('#save'));
-await page.click(pill(2)); await pause(); check('the drone profile comes back', await page.isChecked('#crsf') && (await now(() => board.src[3])) === 152);
-await page.uncheck('#crsf'); await page.uncheck('#ppm'); await page.click('#save'); await pause(); check('radio off again', (await now(() => board.cfg[1][1] + ' ' + board.cfg[9].slice(1, 3))) === '0 1,7');
+check('back in the first profile everything is as before', (await jack('#jack2')) !== 'radio' && (await now(() => board.src[3])) === 4 && await page.isDisabled('#save'));
+await page.click(pill(2)); await pause(); check('the drone profile comes back', (await jack('#jack2')) === 'radio' && (await now(() => board.src[3])) === 152);
+await page.selectOption('#jack2', 'off'); await page.selectOption('#jack1', 'switch'); await page.click('#save'); await pause(); check('radio off again', (await now(() => board.cfg[1][1] + ' ' + board.cfg[9].slice(1, 3))) === '0 1,7');
 await tab('drive'); await set(19, 600); await set(14, 700); await shot('app');
 for (const w of [390, 820]) { await page.setViewportSize({ width: w, height: 844 }); for (const n of ['drive', 'radio', 'pinpage']) { await tab(n); const extra = await now(() => document.documentElement.scrollWidth - innerWidth); check(`${n} fits ${w}`, extra <= 0, extra > 0 ? extra : ''); } if (w === 390) { await tab('radio'); await shot('phone'); } }
 await page.setViewportSize({ width: 1300, height: 900 }); await tab('pinpage'); await shot('pins');
@@ -65,6 +67,6 @@ await set(16, 520); await next(); await page.waitForTimeout(300);
 const stick = await page.evaluate(() => board.cfg[16]);
 check('stick on Ry, rests at 520, not a slider', stick[1] === 4 && stick[2] === 4 && stick[3] === 0 && stick[6] === 520, String(stick));
 check('reverse from the axis list', await page.locator('#axes .ax').nth(4).locator('input').check().then(() => page.waitForTimeout(150)).then(() => page.evaluate(() => board.cfg[16][3])) === 1);
-await page.click('[data-page=radio]'); await page.selectOption('#sw2', '5'); await page.waitForTimeout(150);
+await page.click('[data-page=radio]'); await page.selectOption('#jack2', 'switch'); await page.waitForTimeout(150); await page.selectOption('#sw2', '5'); await page.waitForTimeout(150);
 check('jack 2 as a switch presses button 6', String(await page.evaluate(() => board.cfg[1].slice(1, 3))) === '1,5', String(await page.evaluate(() => board.cfg[1])));
 await b.close(); console.log(bad ? bad + ' FAILED' : 'app: all checks pass'); process.exit(bad ? 1 : 0);
