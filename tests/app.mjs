@@ -69,4 +69,15 @@ check('stick on Ry, rests at 520, not a slider', stick[1] === 4 && stick[2] === 
 check('reverse from the axis list', await page.locator('#axes .ax').nth(4).locator('input').check().then(() => page.waitForTimeout(150)).then(() => page.evaluate(() => board.cfg[16][3])) === 1);
 await page.click('[data-page=radio]'); await page.selectOption('#jack2', 'switch'); await page.waitForTimeout(150); await page.selectOption('#sw2', '5'); await page.waitForTimeout(150);
 check('jack 2 as a switch presses button 6', String(await page.evaluate(() => board.cfg[1].slice(1, 3))) === '1,5', String(await page.evaluate(() => board.cfg[1])));
+// channels: no line has a fixed role
+await page.click('[data-page=drive]'); const wire = n => page.locator('#chans .wire select').nth(n);
+await wire(4).selectOption('a2'); await wire(6).selectOption('b9'); await page.waitForTimeout(200);
+check('a line does what its menu says', String(await page.evaluate(() => [board.cfg[16].slice(1, 3), board.cfg[5].slice(1, 3)])) === '4,2,1,9', String(await page.evaluate(() => [board.cfg[16], board.cfg[5]])));
+await page.locator('#chans .chan').nth(1).locator('button', { hasText: 'Nothing' }).click(); await page.waitForTimeout(250);
+check('a channel can be cleared', String(await page.evaluate(() => [16, 17, 5, 6].map(p => board.cfg[p][1]))) === '0,0,0,0');
+await page.locator('#chans .chan').nth(1).locator('button', { hasText: 'Stick with two buttons' }).click();
+for (const v of [100, 900, 100, 900]) await set(17, v); await next(); await set(17, 500); await next();
+for (const v of [120, 880, 120, 880]) await set(16, v); await next(); await set(16, 510); await next(); await page.waitForTimeout(350);
+const second = await page.evaluate(() => [17, 16, 5, 6].map(p => board.cfg[p].slice(1, 3).join(':')));
+check('a second stick lands on Rx and Ry with two buttons', second[0] === '4:3' && second[1] === '4:4' && second[2][0] === '1' && second[3][0] === '1', String(second));
 await b.close(); console.log(bad ? bad + ' FAILED' : 'app: all checks pass'); process.exit(bad ? 1 : 0);

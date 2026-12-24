@@ -36,13 +36,15 @@ input[type=checkbox]{appearance:none;width:52px;min-height:30px;height:30px;bord
 #radiostate.live{color:var(--on);font-weight:600}#radiostate.live:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--on);margin-right:8px;animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.3}}
 #wroles label{display:flex;gap:8px;align-items:center}
 .jack{display:grid;grid-template-columns:70px minmax(220px,1.2fr) minmax(170px,1fr);gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.jack b{font-size:1.1rem}.jack small{grid-column:2/-1;color:var(--soft);font-size:.92rem}.jack select{width:100%;min-width:0}
+#chans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px}.chan h2{margin:0}.chan h2 small{font-weight:400;color:var(--soft);font-size:.9rem;margin-left:8px}.chan .kinds{margin:10px 0 12px}.chan .kinds button{min-height:38px;padding:5px 12px;font-weight:500}
+.wire{display:grid;grid-template-columns:100px minmax(60px,.8fr) minmax(190px,1.6fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.wire>span b{display:block}.wire>span small{color:var(--soft)}.wire select{width:100%;min-width:0;min-height:40px;padding:5px 10px}.wire label{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--soft)}.wire button{min-height:40px;padding:5px 12px}.wire .lamp{width:30px;height:30px;border-radius:50%;background:var(--well);justify-self:start}.wire .lamp.hit{background:var(--on)}.wire .gone{color:var(--soft);font-size:.9rem}
 .pads figure.idle .dot{opacity:.25}.pads figure div{display:flex;gap:6px;justify-content:center;margin-top:8px}.pads select{min-height:36px;padding:4px 8px;font-size:.92rem}
 .now{justify-self:end;font-size:.9rem;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}.now.hit{background:var(--on);color:var(--onink)!important;border-radius:6px;padding:1px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .field{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;margin-bottom:10px}.field input:not([type=checkbox]),.field select{min-width:0;width:100%}
 #note:not(:empty){color:var(--warn);font-weight:600}#try{width:100%;min-height:74px;resize:vertical;font:inherit;color:inherit;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:10px}
 #log{height:150px;overflow:auto;margin:10px 0 0;background:var(--well);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}summary{cursor:pointer;min-height:32px}
-@media(max-width:940px){.ax{grid-template-columns:40px 1fr 50px}.ax .bar,.ax .where,.ax label,.ax button{grid-column:2/-1}.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.jack{grid-template-columns:1fr}.jack small{grid-column:1}.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
+@media(max-width:940px){.ax{grid-template-columns:40px 1fr 50px}.ax .bar,.ax .where,.ax label,.ax button{grid-column:2/-1}.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.wire{grid-template-columns:86px 1fr}.wire select,.wire label,.wire button{grid-column:1/-1}.jack{grid-template-columns:1fr}.jack small{grid-column:1}.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
 </style>
 
 <header>
@@ -63,8 +65,11 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   <div id="offline" class="notice row"><span class="grow">Settings live on the board, so connect it to change anything. No board at hand?</span><button id="demo">Try without a board</button></div>
 
   <div id="drive" class="page" role="tabpanel">
-    <section class="wide"><div class="row" style="margin-bottom:6px"><h2 style="margin:0 auto 0 0">Sticks and axes</h2><button id="setup1" class="main" disabled>Set up a control</button></div>
-      <p>Any socket can carry any control. Press Set up a control, move the stick, wheel or pedal, and say what it is. Each axis can be reversed or calibrated again here.</p>
+    <section class="wide"><div class="row" style="margin-bottom:6px"><h2 style="margin:0 auto 0 0">Channels</h2><button id="setup1" class="main" disabled>Find a control by moving it</button></div>
+      <p style="margin:0">Each channel is one socket with two analog inputs (ADC 1, ADC 2) and two button inputs. Nothing is fixed: say what is plugged into a channel, or choose what each input does yourself, as any axis or any button. Channel 1 is the stick built into the box.</p></section>
+    <div id="chans" class="wide"></div>
+    <section class="wide"><h2>What the computer receives</h2>
+      <p>The six joystick axes, wherever they come from. The two pads draw any two of them against each other.</p>
       <div class="pads"><figure id="pad1"><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg><div></div></figure><figure id="pad2"><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg><div></div></figure></div>
       <div id="axes"></div></section>
     <section><h2>Steering</h2>
@@ -188,7 +193,7 @@ function drawLive() {
   requestAnimationFrame(drawLive);
   const pad = [...navigator.getGamepads()].find(g => g && /adaptive|leonardo|2341/i.test(g.id));
   if (pad) $('padname').textContent = 'The computer sees it: ' + pad.id.replace(/ \(.*/, '') + '.';
-  drawCentre(); drawAxes(live ? live.slice(20, 26) : []);
+  drawCentre(); drawAxes(live ? live.slice(20, 26) : []); drawWires();
   if (!live) return;
   rows.forEach((r, p) => {
     const c = pins[p], v = live[p]; if (!c) return;
@@ -197,6 +202,46 @@ function drawLive() {
     r.now.classList.toggle('hit', text === 'pressed');
   });
   drawSent(live.slice(20, 26)); lamps.forEach((l, i) => l.classList.toggle('hit', !!(live[26] >> i & 1))); drawChannels();
+}
+
+// ---------- channels: the sockets, four lines each, no fixed roles ----------
+const CHANNELS = [{ name: 'Channel 1', note: 'the stick in the box', analog: [14, 15], digital: [2, 3] }, { name: 'Channel 2', analog: [16, 17], digital: [5, 6] },
+  { name: 'Channel 3', analog: [18, 19], digital: [7, 8] }, { name: 'Channel 4', note: 'spare', analog: [4, 12], digital: [10, 11] }];
+const WIRES = ['ADC 1', 'ADC 2', 'Button 1', 'Button 2'], COLOURS = ['orange', 'white', 'yellow', 'green'], SHORT = ['steering, left-right', 'forward-back', 'throttle', '2nd stick left-right', '2nd stick forward-back', 'brake'], wireRows = [], kindButtons = [];
+const freeButtons = () => range(16, i => i).filter(b => !pins.some(c => c.mode === BUTTON && c.target === b));
+const STICK = (axis, way) => ({ name: 'Axis ' + AXES[axis], axis, kind: 'stick', move: `Move the stick all the way ${way}, twice.`, hold: HOLD.stick });
+const DEVICES = [
+  ['Stick with two buttons', async ch => { const second = pinOfAxis(0) >= 0 && !ch.analog.includes(pinOfAxis(0)), free = freeButtons(); for (const p of ch.digital) if (pins[p].mode === OFF) await send(line(p, { ...pins[p], mode: BUTTON, target: free.shift() ?? 0 })); startGuide([STICK(second ? 3 : 0, 'left and right'), STICK(second ? 4 : 1, 'forward and back')], ch.analog); }],
+  ['Wheel', ch => startGuide(CONTROLS.slice(0, 1), ch.analog)], ['Two pedals', ch => startGuide(CONTROLS.slice(1), ch.analog)], ['One pedal or throttle', ch => startGuide(CONTROLS.slice(1, 2), ch.analog)],
+  ['Nothing', async ch => { for (const p of [...ch.analog, ...ch.digital]) await send(line(p, { ...pins[p], mode: OFF, target: 0 })); }]];
+CHANNELS.forEach(ch => {
+  const card = make('section', 'chan'), title = make('h2', '', ch.name), kinds = make('div', 'row kinds'); if (ch.note) title.append(make('small', '', ch.note));
+  kinds.append(make('span', '', 'Plugged in:'), ...DEVICES.map(([name, run]) => { const b = make('button', '', name); b.disabled = true; b.onclick = () => run(ch); kindButtons.push(b); return b; }));
+  card.append(title, kinds);
+  [...ch.analog, ...ch.digital].forEach((p, k) => {
+    const analog = k < 2, row = make('div', 'wire'), tag = make('span'), meter = make('div', analog ? 'bar mark' : 'lamp'), dot = make('b'), role = make('select'), rev = make('label'), box = make('input'), cal = make('button', '', 'Calibrate');
+    tag.append(make('b', '', WIRES[k]), make('small', '', `${COLOURS[k]} wire, ${pinName(p)}`)); if (analog) meter.append(dot);
+    role.setAttribute('aria-label', `${ch.name}, ${WIRES[k]} does`); role.disabled = box.disabled = cal.disabled = true; box.type = 'checkbox'; rev.append(box, 'Reverse'); box.setAttribute('aria-label', `Reverse ${ch.name} ${WIRES[k]}`);
+    role.onchange = () => { const v = role.value, c = pins[p]; if (v[0] === 'a') send(line(p, { ...c, mode: AXIS, target: +v.slice(1) })); else if (v[0] === 'b') send(line(p, { ...c, mode: BUTTON, target: +v.slice(1) })); else if (v === 'off') send(line(p, { ...c, mode: OFF, target: 0 })); };
+    box.onchange = () => send(line(p, { ...pins[p], flags: pins[p].flags ^ 1 }));
+    cal.onclick = () => { const c = pins[p]; startGuide([{ name: `${ch.name}, ${WIRES[k]}`, axis: c.mode === AXIS ? c.target : undefined, ask: true, move: 'Move this control all the way one way, then all the way the other way. Do it twice.' }], [p]); };
+    row.append(tag, meter, role, ...(analog ? [rev, cal] : [])); card.append(row); wireRows.push({ p, analog, meter, dot, role, box, cal });
+  });
+  $('chans').append(card);
+});
+function drawWires() {   // what every line of every channel does and shows right now
+  const on = !!writer && pins.length === 20; kindButtons.forEach(b => { b.disabled = !on || !!guide; });
+  wireRows.forEach(r => {
+    const c = pins[r.p], v = live ? live[r.p] : -1; r.role.disabled = r.box.disabled = !on || !c; r.cal.disabled = !on || !c || !!guide || v < 0;
+    if (c && document.activeElement !== r.role) {
+      const value = c.mode === OFF ? 'off' : c.mode === AXIS ? 'a' + c.target : c.mode === BUTTON ? 'b' + c.target : 'other';
+      const list = [['off', 'Nothing'], ...(r.analog ? AXES.map((n, a) => ['a' + a, `Axis ${n} (${SHORT[a]})`]) : []), ...range(16, i => ['b' + i, 'Joystick button ' + (i + 1)]), ...(value === 'other' ? [['other', does(c) + ' (Pins page)']] : [])];
+      if (r.role.options.length !== list.length) fill(r.role, list, value); else if (r.role.value !== value) r.role.value = value;
+    }
+    if (c) r.box.checked = !!(c.flags & 1);
+    if (r.analog) { r.meter.classList.toggle('idle', v < 0); r.dot.style.left = (v < 0 ? 50 : v / 10.23) + '%'; r.dot.style.opacity = v < 0 ? .25 : 1; }
+    else r.meter.classList.toggle('hit', !!c && c.mode !== OFF && v > 0);
+  });
 }
 
 // ---------- settings of one pin ----------
@@ -242,7 +287,7 @@ const CONTROLS = [
 const KINDS = [['stick', 'stick that springs back to the middle'], ['wheel', 'wheel with no spring'], ['pedal', 'pedal, slider or trigger that rests at one end']];
 const HOLD = { stick: 'Now let go of it, so it rests in the middle, and press Next.', wheel: 'Now hold it at the LEFT or lowest edge and press Next.', pedal: 'Now let go of it, or put it at the end where it rests, and press Next.' };
 // Any control on any socket: move it, say what it is, show where it rests.
-function startSetup(axis) { startGuide([{ name: axis === undefined ? 'Set up a control' : 'Axis ' + AXES[axis], axis, ask: true, move: 'Move the control all the way one way, then all the way the other way. Do it twice.' }]); }
+function startSetup(axis) { startGuide([{ name: axis === undefined ? 'Find a control' : 'Axis ' + AXES[axis], axis, ask: true, move: 'Move the control all the way one way, then all the way the other way. Do it twice.' }]); }
 function askRole(c) {
   const free = range(6, i => i).find(a => pinOfAxis(a) < 0 || pinOfAxis(a) === guide.pin) ?? 0, old = pins[guide.pin];
   fill($('waxis'), AXES.map((n, a) => [a, `axis ${n}: ${AXIS_USE[a].toLowerCase()}`]), c.axis ?? (old.mode === AXIS ? old.target : free));
@@ -252,7 +297,7 @@ function askRole(c) {
 const LEAST = 150;   // a smaller movement than this is not a full press or turn
 let guide;
 const found = () => guide.pin ?? -1;
-function startGuide(list) { guide = { at: -1, done: [], list: list.map(c => ({ ...c })) }; $('wizard').hidden = false; $('guide').disabled = $('setup1').disabled = true; $('wizard').scrollIntoView({ block: 'center' }); nextControl(); }
+function startGuide(list, only) { guide = { at: -1, done: [], only, list: list.map(c => ({ ...c })) }; $('wizard').hidden = false; $('guide').disabled = $('setup1').disabled = true; $('wizard').scrollIntoView({ block: 'center' }); nextControl(); }
 function stopGuide(text) { guide = null; $('wizard').hidden = true; $('wroles').hidden = true; $('guide').disabled = $('setup1').disabled = !writer; if (text) $('note').textContent = text; }
 function nextControl() {
   Object.assign(guide, { at: guide.at + 1, pin: undefined, low: Array(20).fill(1023), high: Array(20).fill(0), holding: false, asking: false }); $('wroles').hidden = true;
@@ -265,7 +310,7 @@ function watchGuide(v) {
   if (!guide.holding && !guide.asking) {
     const used = guide.done.map(d => d.p); let widest = 0;
     ANALOG.forEach(p => {
-      if (!pins[p] || !isAnalog(pins[p]) || v[p] < 0 || used.includes(p)) return;
+      if (!pins[p] || v[p] < 0 || used.includes(p) || (guide.only ? !guide.only.includes(p) : !isAnalog(pins[p]))) return;
       guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]);
       const w = guide.high[p] - guide.low[p]; if (w > widest) { widest = w; if (w >= LEAST) guide.pin = p; }
     });

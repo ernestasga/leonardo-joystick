@@ -159,7 +159,8 @@ The pictures show the desktop program with a pretend board, taken automatically 
 Without installing: double-click `app/Adaptive Controller.command` (Mac, needs Chrome) or `app/Adaptive Controller.bat` (Windows, uses Edge), then press Connect.
 It shows every pin live, what the board sends and what the computer receives. Changes work at once; "Save to board" keeps them after unplugging. Games do not need the app.
 
-- **Set up a control** works for anything on any socket: move the stick, wheel or pedal, say which axis it is and whether it is a stick, a wheel or a pedal, and show where it rests. The Controls page lists all six axes with their pin, a Reverse switch and a Calibrate button.
+- **Channels:** the Controls page shows each socket as a channel with ADC 1, ADC 2, Button 1 and Button 2. No input has a fixed role. Say what is plugged into a channel (stick with two buttons, wheel, two pedals, one pedal, nothing) and follow the steps, or pick any axis or button for each input from its menu, with Reverse and Calibrate beside it. Channel 1 is A0, A1, D2, D3; channel 2 is A2, A3, D5, D6; channel 3 is A4, A5, D7, D8; channel 4 is D4, D12, D10, D11.
+- **Find a control by moving it** works for anything on any socket: move the stick, wheel or pedal, say which axis it is and whether it is a stick, a wheel or a pedal, and show where it rests. The Controls page lists all six axes with their pin, a Reverse switch and a Calibrate button.
 - **Calibrate wheel and pedals** finds the wheel, throttle and brake by itself while you move them, then saves. Skip any that are already right.
 - **Jacks:** on the Radio page choose what each 3.5 mm jack does: nothing, a switch input that presses the joystick button you pick, or a radio output (PPM on jack 1, CRSF on jack 2).
 - **Stick pads:** two pads draw any two axes against each other. Pick the axes under each pad.
