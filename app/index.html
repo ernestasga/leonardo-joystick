@@ -29,12 +29,18 @@ section{background:var(--card);border:1px solid var(--line);border-radius:18px;p
 input[type=checkbox]{appearance:none;width:52px;min-height:30px;height:30px;border-radius:15px;padding:0;background:var(--line);border:0;position:relative;cursor:pointer;flex:none}input[type=checkbox]:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}input[type=checkbox]:checked{background:var(--on)}input[type=checkbox]:checked:after{left:25px}
 .ch{display:grid;grid-template-columns:34px minmax(170px,1.2fr) minmax(130px,1.4fr) 58px 128px 210px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.ch>b{font-size:1.1rem}.ch output{font-variant-numeric:tabular-nums;text-align:right}.ch label{display:flex;gap:8px;align-items:center;font-size:.94rem;color:var(--soft)}.ch em{font-style:normal;font-size:.9rem;color:var(--warn);grid-column:2/-1;margin-top:-6px}.ch em:empty{display:none}.ch select{width:100%;min-width:0}
 .pin{display:grid;grid-template-columns:44px 1fr 92px;gap:10px;align-items:center;width:100%;text-align:left;padding:5px 10px;min-height:40px;border-color:transparent;background:none;font-weight:400}.pin[aria-pressed=true]{border-color:var(--on)}.pin.off span{color:var(--soft)}
+.ax{display:grid;grid-template-columns:40px minmax(150px,1.4fr) minmax(140px,2fr) 50px minmax(120px,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.ax>b{font-size:1.1rem}.ax>span{color:var(--soft)}.ax output{text-align:right;font-variant-numeric:tabular-nums}.ax label{display:flex;gap:8px;align-items:center;font-size:.94rem;color:var(--soft)}.ax.idle .mark b{opacity:.25}.ax .where{font-size:.92rem}
+.mark{overflow:visible}.mark:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--line)}.mark b{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;border-radius:4px;background:var(--on);transition:left .05s linear}
+.pads{display:flex;gap:18px;flex-wrap:wrap;margin:4px 0 14px}.pads figure{margin:0;text-align:center;color:var(--soft);font-size:.92rem}.pads svg{display:block;width:150px;height:150px}
+.steps{margin:0;padding-left:1.3em;color:var(--soft)}.steps li{margin-bottom:6px}.steps b{color:var(--ink)}
+#radiostate.live{color:var(--on);font-weight:600}#radiostate.live:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--on);margin-right:8px;animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.3}}
+#wroles label{display:flex;gap:8px;align-items:center}
 .now{justify-self:end;font-size:.9rem;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}.now.hit{background:var(--on);color:var(--onink)!important;border-radius:6px;padding:1px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .field{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;margin-bottom:10px}.field input:not([type=checkbox]),.field select{min-width:0;width:100%}
 #note:not(:empty){color:var(--warn);font-weight:600}#try{width:100%;min-height:74px;resize:vertical;font:inherit;color:inherit;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:10px}
 #log{height:150px;overflow:auto;margin:10px 0 0;background:var(--well);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}summary{cursor:pointer;min-height:32px}
-@media(max-width:940px){.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
+@media(max-width:940px){.ax{grid-template-columns:40px 1fr 50px}.ax .bar,.ax .where,.ax label,.ax button{grid-column:2/-1}.ch{grid-template-columns:34px 1fr 58px}.ch .bar,.ch label{grid-column:2/-1}#pinpage{grid-template-columns:1fr}}@media(max-width:560px){.pill{padding:8px 13px}.ch{grid-template-columns:28px 1fr 52px}header,main{padding-left:14px;padding-right:14px}nav button{padding:6px 12px}}
 </style>
 
 <header>
@@ -48,18 +54,23 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   <section id="wizard" hidden aria-live="polite">
     <h2 id="wstep"></h2><p id="wtext"></p>
     <div class="track"><i id="wrange"></i><b id="wnow"></b></div><p id="wfound"></p>
+    <div id="wroles" class="row" style="margin-bottom:12px" hidden><label>It is <select id="waxis"></select></label><label>and it is a <select id="wkind"></select></label></div>
     <div class="row"><button id="wnext" class="main">Next</button><button id="wskip">Skip</button><button id="wstop">Cancel</button></div>
   </section>
   <p id="note" role="alert"></p>
 
   <div id="drive" class="page" role="tabpanel">
+    <section class="wide"><div class="row" style="margin-bottom:6px"><h2 style="margin:0 auto 0 0">Sticks and axes</h2><button id="setup1" class="main" disabled>Set up a control</button></div>
+      <p>Any socket can carry any control. Press Set up a control, move the stick, wheel or pedal, and say what it is. Each axis can be reversed or calibrated again here.</p>
+      <div class="pads"><figure id="pad1" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg>Stick, X and Y</figure><figure id="pad2" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-46" y="-46" width="92" height="92" rx="14" fill="var(--well)"/><path d="M-46 0H46M0-46V46" stroke="var(--line)"/><circle class="dot" r="7" fill="var(--on)"/></svg>Second stick, Rx and Ry</figure></div>
+      <div id="axes"></div></section>
     <section><h2>Steering</h2>
       <svg id="wheelpic" viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-58v9" stroke="var(--soft)" stroke-width="3"/><g id="wheelturn" fill="none" stroke="var(--ink)" stroke-linecap="round"><circle r="42" stroke-width="9"/><path d="M-38 0H38M0 0V38" stroke-width="8"/><circle r="9" fill="var(--ink)"/><path d="M0-46v8" stroke="var(--on)" stroke-width="9"/></g></svg>
       <div id="centre" hidden><p id="cbig"></p><div class="track"><i style="left:50%;width:2px;margin-left:-1px;background:var(--ink)"></i><b id="cnow"></b></div><p id="ctext"></p></div>
       <button id="wheel" disabled>Calibrate wheel only</button></section>
     <section><h2>Pedals</h2><div class="pedals"><div class="pedal"><div><i id="brakebar"></i></div>Brake<span id="braketext"></span></div><div class="pedal"><div><i id="gasbar"></i></div>Throttle<span id="gastext"></span></div></div></section>
     <section><h2>Buttons</h2><div id="lamps" class="lamps"></div><div id="others" class="others"></div><hr><p id="padname">Press any button and the computer will show it here.</p></section>
-    <section class="wide row"><div class="grow"><h2 style="margin:0">Something feels wrong?</h2><p style="margin:0">Move each control to its ends. Nothing else is needed.</p></div><button id="guide" class="main" disabled>Calibrate controls</button></section>
+    <section class="wide row"><div class="grow"><h2 style="margin:0">Something feels wrong?</h2><p style="margin:0">For a wheel with two pedals: move each control to its ends. Nothing else is needed.</p></div><button id="guide" disabled>Calibrate wheel and pedals</button></section>
   </div>
 
   <div id="radio" class="page" role="tabpanel" hidden>
@@ -68,6 +79,14 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
       <label class="switch"><input type="checkbox" id="crsf"><b>CRSF, jack 2</b><small>16 channels. For ExpressLRS and Crossfire transmitter modules.</small></label>
       <label class="switch"><input type="checkbox" id="ppm"><b>PPM, jack 1</b><small>First 8 channels. For the trainer port of a radio.</small></label>
       <p id="radiostate" style="margin:0"></p></section>
+    <section class="wide"><h2>The two jacks as switches</h2><p>A jack that is not sending to a radio takes an external switch or button. Choose what each one presses.</p>
+      <label class="field"><span>Jack 1 (SW1)</span><select id="sw1" disabled></select></label><label class="field" style="margin:0"><span>Jack 2 (SW2)</span><select id="sw2" disabled></select></label></section>
+    <section class="wide"><h2>How to use it</h2><ol class="steps">
+      <li><b>Choose the output.</b> CRSF goes to the signal pin of an ExpressLRS or Crossfire transmitter module. PPM goes to the trainer port of a radio.</li>
+      <li><b>Connect the jack.</b> The tip carries the signal and the sleeve is ground. It is a 5 V signal, so check what your module accepts.</li>
+      <li><b>Set the channels below.</b> Start from Drone or RC car, then change any channel. Each bar shows what is sent right now, from 1000 to 2000.</li>
+      <li><b>Move every control and watch its bar.</b> If one moves the wrong way, tick Reverse. A warning appears under a channel when nothing is connected for it.</li>
+      <li><b>Save to board</b> when it is right. From then on it starts sending as soon as the board gets power.</li></ol></section>
     <section class="wide"><div class="row" style="margin-bottom:12px"><h2 style="margin:0 auto 0 0">Channels</h2><span>Start from</span><button data-preset="Drone">Drone</button><button data-preset="RC car">RC car</button></div>
       <div id="channels"></div><button id="more" style="margin-top:14px">Show channels 9 to 16</button></section>
   </div>
@@ -120,6 +139,24 @@ let port, writer, chosen = -1, live, calibration, dirty = false;
 const lamps = range(16, i => { const e = make('span', '', i + 1); $('lamps').append(e); return e; });
 const others = [[1, 'Y'], [3, 'Rx'], [4, 'Ry']].map(([a, n]) => { const t = make('span', '', n), b = make('div', 'bar'), i = make('i'); b.append(i); $('others').append(t, b); return { a, t, b, i }; });
 const isPlugged = axis => !!live && pins.some((c, p) => c.mode === AXIS && c.target === axis && live[p] >= 0);
+const AXIS_USE = ['Steering, or stick left and right', 'Stick forward and back', 'Throttle', 'Second stick left and right', 'Second stick forward and back', 'Brake'];
+const pinOfAxis = a => pins.length === 20 ? pins.findIndex(c => c.mode === AXIS && c.target === a) : -1;
+const axisRows = AXES.map((n, a) => {
+  const row = make('div', 'ax'), bar = make('div', 'bar mark'), dot = make('b'), out = make('output'), where = make('span', 'where'), rev = make('label'), box = make('input'), cal = make('button', '', 'Calibrate');
+  box.type = 'checkbox'; rev.append(box, 'Reverse'); bar.append(dot); box.setAttribute('aria-label', 'Reverse axis ' + n);
+  box.onchange = () => { const p = pinOfAxis(a); if (p >= 0) send(line(p, { ...pins[p], flags: pins[p].flags ^ 1 })); };
+  cal.onclick = () => startSetup(a);
+  row.append(make('b', '', n), make('span', '', AXIS_USE[a]), bar, out, where, rev, cal); $('axes').append(row); return { row, dot, out, where, box, cal };
+});
+function drawAxes(v) {   // every axis: where it comes from and what it sends
+  axisRows.forEach((r, a) => {
+    const p = pinOfAxis(a), plugged = p >= 0 && !!live && live[p] >= 0, text = p < 0 ? 'not set up' : 'pin ' + pinName(p) + (plugged || !live ? '' : ', unplugged');
+    if (r.where.textContent !== text) r.where.textContent = text;
+    r.row.classList.toggle('idle', !plugged); r.box.disabled = p < 0 || !writer; r.cal.disabled = !writer || !!guide; if (p >= 0) r.box.checked = !!(pins[p].flags & 1);
+    r.dot.style.left = (plugged ? v[a] / 10.23 : 50) + '%'; const part = plugged ? Math.round(v[a] / 10.23) + '%' : ''; if (r.out.textContent !== part) r.out.textContent = part;
+  });
+  [['pad1', 0, 1], ['pad2', 3, 4]].forEach(([id, x, y]) => { const on = isPlugged(x) && isPlugged(y); $(id).hidden = !on; if (on) { const d = $(id).querySelector('.dot'); d.setAttribute('cx', (v[x] - 512) / 512 * 38); d.setAttribute('cy', (v[y] - 512) / 512 * 38); } });
+}
 function drawSent(v) {   // v: X Y Z Rx Ry Rz, 0-1023
   $('wheelturn').setAttribute('transform', `rotate(${(v[0] - 512) / 512 * 135})`);
   [['gas', 2], ['brake', 5]].forEach(([n, a]) => { const on = isPlugged(a), part = v[a] / 1023; $(n + 'bar').style.transform = `scaleY(${on ? part : 0})`; $(n + 'text').textContent = on ? Math.round(part * 100) + '%' : 'not connected'; });
@@ -141,7 +178,7 @@ function drawLive() {
   requestAnimationFrame(drawLive);
   const pad = [...navigator.getGamepads()].find(g => g && /adaptive|leonardo|2341/i.test(g.id));
   if (pad) $('padname').textContent = 'The computer sees it: ' + pad.id.replace(/ \(.*/, '') + '.';
-  drawCentre();
+  drawCentre(); drawAxes(live ? live.slice(20, 26) : []);
   if (!live) return;
   rows.forEach((r, p) => {
     const c = pins[p], v = live[p]; if (!c) return;
@@ -192,27 +229,37 @@ const CONTROLS = [
   { name: 'Steering', axis: 0, move: 'Turn the wheel to one edge, then to the other edge. Do it twice.', hold: 'Now hold the wheel at the LEFT edge and press Next.' },
   { name: 'Throttle', axis: 2, move: 'Press the throttle all the way, then let go. Do it twice.', hold: 'Now let go of the throttle and press Next.' },
   { name: 'Brake', axis: 5, move: 'Press the brake all the way, then let go. Do it twice.', hold: 'Now let go of the brake and press Next.' }];
+const KINDS = [['stick', 'stick that springs back to the middle'], ['wheel', 'wheel with no spring'], ['pedal', 'pedal, slider or trigger that rests at one end']];
+const HOLD = { stick: 'Now let go of it, so it rests in the middle, and press Next.', wheel: 'Now hold it at the LEFT or lowest edge and press Next.', pedal: 'Now let go of it, or put it at the end where it rests, and press Next.' };
+// Any control on any socket: move it, say what it is, show where it rests.
+function startSetup(axis) { startGuide([{ name: axis === undefined ? 'Set up a control' : 'Axis ' + AXES[axis], axis, ask: true, move: 'Move the control all the way one way, then all the way the other way. Do it twice.' }]); }
+function askRole(c) {
+  const free = range(6, i => i).find(a => pinOfAxis(a) < 0 || pinOfAxis(a) === guide.pin) ?? 0, old = pins[guide.pin];
+  fill($('waxis'), AXES.map((n, a) => [a, `axis ${n}: ${AXIS_USE[a].toLowerCase()}`]), c.axis ?? (old.mode === AXIS ? old.target : free));
+  fill($('wkind'), KINDS, old.mode === AXIS && old.flags & 2 ? 'pedal' : 'stick');
+  guide.asking = true; $('wroles').hidden = false; $('wtext').textContent = 'What is it? Choose, then press Next.';
+}
 const LEAST = 150;   // a smaller movement than this is not a full press or turn
 let guide;
 const found = () => guide.pin ?? -1;
-function startGuide(list) { guide = { at: -1, done: [], list }; $('wizard').hidden = false; $('guide').disabled = true; $('wizard').scrollIntoView({ block: 'center' }); nextControl(); }
-function stopGuide(text) { guide = null; $('wizard').hidden = true; $('guide').disabled = !writer; if (text) $('note').textContent = text; }
+function startGuide(list) { guide = { at: -1, done: [], list: list.map(c => ({ ...c })) }; $('wizard').hidden = false; $('guide').disabled = $('setup1').disabled = true; $('wizard').scrollIntoView({ block: 'center' }); nextControl(); }
+function stopGuide(text) { guide = null; $('wizard').hidden = true; $('wroles').hidden = true; $('guide').disabled = $('setup1').disabled = !writer; if (text) $('note').textContent = text; }
 function nextControl() {
-  Object.assign(guide, { at: guide.at + 1, pin: undefined, low: Array(20).fill(1023), high: Array(20).fill(0), holding: false });
+  Object.assign(guide, { at: guide.at + 1, pin: undefined, low: Array(20).fill(1023), high: Array(20).fill(0), holding: false, asking: false }); $('wroles').hidden = true;
   const c = guide.list[guide.at];
   if (!c) return finishGuide();
   $('wstep').textContent = guide.list.length > 1 ? `${guide.at + 1} of ${guide.list.length}: ${c.name}` : c.name; $('wtext').textContent = c.move; $('wnext').textContent = 'Next'; $('wnext').disabled = true;
 }
 function watchGuide(v) {
   if (!guide) return;
-  if (!guide.holding) {
+  if (!guide.holding && !guide.asking) {
     const used = guide.done.map(d => d.p); let widest = 0;
     ANALOG.forEach(p => {
       if (!pins[p] || !isAnalog(pins[p]) || v[p] < 0 || used.includes(p)) return;
       guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]);
       const w = guide.high[p] - guide.low[p]; if (w > widest) { widest = w; if (w >= LEAST) guide.pin = p; }
     });
-  } else { const p = guide.pin; if (v[p] >= 0) { guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]); } }
+  } else if (guide.holding) { const p = guide.pin; if (v[p] >= 0) { guide.low[p] = Math.min(guide.low[p], v[p]); guide.high[p] = Math.max(guide.high[p], v[p]); } }
   const p = found(), ok = p >= 0;
   $('wnext').disabled = !ok; $('wrange').style.left = ok ? guide.low[p] / 10.23 + '%' : 0; $('wrange').style.width = ok ? (guide.high[p] - guide.low[p]) / 10.23 + '%' : 0;
   $('wnow').hidden = !ok; if (ok) $('wnow').style.left = v[p] / 10.23 + '%';
@@ -220,20 +267,27 @@ function watchGuide(v) {
 }
 $('wnext').onclick = () => {
   if (!guide || found() < 0) return;
-  if (!guide.holding) { guide.holding = true; $('wtext').textContent = guide.list[guide.at].hold; return; }
-  const p = guide.pin, v = live[p], low = guide.low[p], high = guide.high[p]; if (v < 0) return;
-  if (Math.min(v - low, high - v) > (high - low) * .3) { $('wfound').textContent = 'It is in the middle. ' + guide.list[guide.at].hold; return; }
-  guide.done.push({ p, axis: guide.list[guide.at].axis, low, high, flip: high - v < v - low }); nextControl();
+  const c = guide.list[guide.at];
+  if (guide.asking) { const kind = $('wkind').value, axis = +$('waxis').value; Object.assign(c, { axis, kind, name: 'Axis ' + AXES[axis], hold: HOLD[kind] }); guide.asking = false; $('wroles').hidden = true; }
+  else if (!guide.holding && c.ask) return askRole(c);
+  if (!guide.holding) { guide.holding = true; $('wtext').textContent = c.hold; return; }
+  const p = guide.pin, v = live[p], low = guide.low[p], high = guide.high[p], kind = c.kind ?? (c.axis ? 'pedal' : 'wheel'); if (v < 0) return;
+  const fromEnd = Math.min(v - low, high - v), wide = high - low;
+  if (kind === 'stick' && fromEnd < wide * .25) { $('wfound').textContent = 'It is at one end. ' + c.hold; return; }
+  if (kind !== 'stick' && fromEnd > wide * .3) { $('wfound').textContent = 'It is in the middle. ' + c.hold; return; }
+  guide.done.push({ p, axis: c.axis, kind, name: c.name, low, high, rest: v, flip: kind !== 'stick' && high - v < v - low }); nextControl();
 };
 $('wskip').onclick = () => nextControl();
 $('wstop').onclick = () => stopGuide('Nothing was changed.');
 $('guide').onclick = () => startGuide(CONTROLS);
+$('setup1').onclick = () => startSetup();
 $('wheel').onclick = () => startGuide(CONTROLS.slice(0, 1));
 async function finishGuide() {
   const done = guide.done; if (!done.length) return stopGuide('Nothing was changed.');
-  const sets = done.map(({ p, axis, low, high, flip }) => {
-    const pedal = axis !== 0, edge = Math.round((high - low) * (pedal ? .03 : .01)) + 1, a = low + edge, z = high - edge;   // the ends are always reached
-    return [p, { mode: AXIS, target: axis, flags: (pedal ? 2 : 0) | (flip ? 1 : 0), dead: 0, low: a, mid: Math.round((a + z) / 2), high: z }];
+  const sets = done.map(({ p, axis, kind, low, high, flip, rest }) => {
+    const pedal = kind === 'pedal', edge = Math.round((high - low) * (pedal ? .03 : .01)) + 1, a = low + edge, z = high - edge;   // the ends are always reached
+    const mid = kind === 'stick' ? Math.max(a + 1, Math.min(z - 1, rest)) : Math.round((a + z) / 2);   // a stick rests where its spring leaves it
+    return [p, { mode: AXIS, target: axis, flags: (pedal ? 2 : 0) | (flip ? 1 : 0), dead: kind === 'stick' ? 13 : 0, low: a, mid, high: z }];
   });
   // Another input must not steer or brake too, so it takes an axis nobody uses.
   const pinsNow = pins.map(c => ({ ...c })); sets.forEach(([p, c]) => { pinsNow[p] = c; });
@@ -244,7 +298,7 @@ async function finishGuide() {
     if (free !== undefined) { c = pinsNow[p] = { ...c, target: free }; sets.push([p, c]); }
   });
   stopGuide(); for (const [p, c] of sets) await send(line(p, c));
-  await send('W'); $('note').textContent = 'Calibrated and saved on the board: ' + done.map(d => CONTROLS.find(c => c.axis === d.axis).name.toLowerCase()).join(', ') + '.';
+  await send('W'); $('note').textContent = 'Calibrated and saved on the board: ' + done.map(d => d.name.toLowerCase()).join(', ') + '.';
 }
 
 // ---------- profiles ----------
@@ -268,7 +322,7 @@ $('pname').onchange = e => rename(e.target.value.replace(/[^ -~]/g, '').trim());
 
 // ---------- radio ----------
 const TOGGLE = 64, REVERSE = 128, sources = [], values = [], channelRows = [];
-const SOURCES = [['Controls', [[1, 'Steering (X)'], [3, 'Throttle (Z)'], [6, 'Brake (Rz)'], [24, 'Throttle and brake in one'], [2, 'Spare stick Y'], [4, 'Spare stick Rx'], [5, 'Spare stick Ry']]],
+const SOURCES = [['Controls', [[1, 'Axis X: steering, stick left and right'], [2, 'Axis Y: stick forward and back'], [3, 'Axis Z: throttle'], [4, 'Axis Rx: second stick left and right'], [5, 'Axis Ry: second stick forward and back'], [6, 'Axis Rz: brake'], [24, 'Throttle and brake in one']]],
   ['Buttons', range(16, i => [7 + i, 'Button ' + (i + 1)])], ['Fixed', [[0, 'Always low'], [23, 'Always middle']]]];
 const button = i => 7 + i;
 const PRESETS = { Drone: [1, 2, 3, 4, button(0) | TOGGLE, button(1), 6, 5, ...range(8, i => button(2 + i))], 'RC car': [1, 24, button(0), button(1), ...range(12, i => button(2 + i))] };
@@ -291,8 +345,19 @@ function drawChannels() {
     const lost = f >= 1 && f <= 6 && !isPlugged(f - 1), none = isButton(f) && !pins.some(c => c.mode === BUTTON && c.target === f - 7), text = lost ? 'Nothing is connected for this, so it does not move.' : none ? 'No pin is set as this button.' : ''; if (r.warn.textContent !== text) r.warn.textContent = text;
   });
 }
+const JACKS = [['sw1', 9, PPM, 'PPM'], ['sw2', 1, CRSF, 'CRSF']];   // select, pin, its radio mode
+JACKS.forEach(([id, pin]) => { $(id).onchange = e => { const v = +e.target.value; send(line(pin, { ...pins[pin], mode: v < 0 ? OFF : BUTTON, target: Math.max(0, v) })); }; });
+function drawJacks() {
+  JACKS.forEach(([id, pin, radio, name]) => {
+    const c = pins[pin], sending = c?.mode === radio, e = $(id); e.disabled = !c || sending || !writer;
+    if (document.activeElement === e) return;
+    fill(e, sending ? [[-2, `Sending ${name} to a radio`]] : [[-1, 'Nothing'], ...range(16, i => [i, 'Joystick button ' + (i + 1)]), ...(c && c.mode !== OFF && c.mode !== BUTTON ? [[-3, does(c) + ' (set on the Pins page)']] : [])], sending ? -2 : !c || c.mode === OFF ? -1 : c.mode === BUTTON ? c.target : -3);
+  });
+}
 function drawRadio() {
+  drawJacks();
   const p = pins[9]?.mode === PPM, c = pins[1]?.mode === CRSF; $('ppm').checked = p; $('crsf').checked = c; $('ppm').disabled = $('crsf').disabled = pins.length !== 20;
+  $('radiostate').className = p || c ? 'live' : '';
   $('radiostate').textContent = p || c ? `Sending ${[c && 'CRSF', p && 'PPM'].filter(Boolean).join(' and ')} now. If you save, it also starts sending when the board gets power.` : 'Off. The joystick still works on the computer.';
 }
 $('ppm').onchange = e => send(line(9, { ...pins[9], ...(e.target.checked ? { mode: PPM, target: 0 } : { mode: BUTTON, target: 7 }) }));
@@ -352,7 +417,7 @@ async function open(p) {
   await port.setSignals?.({ dataTerminalReady: true });
   writer = port.writable.getWriter(); reader = port.readable.getReader();
   $('connect').textContent = 'Disconnect'; $('status').textContent = 'Connecting';
-  for (const id of ['guide', 'export', 'import', 'reset']) $(id).disabled = false;
+  for (const id of ['guide', 'setup1', 'export', 'import', 'reset']) $(id).disabled = false;
   setDirty(false); pins.length = 0; read();
   await send('?'); await send('S 1');
   setTimeout(() => { if (writer && !ready) $('status').textContent = 'This board has other firmware. Run flash.sh first.'; $('old').hidden = !ready || !writer || profiles.length > 0; }, 1500);
@@ -369,7 +434,7 @@ async function close() {
   try { reader.releaseLock(); writer.releaseLock(); await p.close(); } catch {}
   writer = null; live = null; calibration = null; pins.length = sources.length = profiles.length = 0; drawProfiles(); drawSources(); drawRadio(); $('old').hidden = true; chosen = -1; $('calibrate').textContent = 'Calibrate';
   $('status').textContent = 'Not connected'; $('status').className = ''; $('connect').textContent = 'Connect'; $('title').textContent = 'Choose a pin'; $('form').hidden = true; $('hint').hidden = false;
-  stopGuide(); for (const id of ['guide', 'save', 'export', 'import', 'reset']) $(id).disabled = true;
+  stopGuide(); for (const id of ['guide', 'setup1', 'save', 'export', 'import', 'reset']) $(id).disabled = true;
   rows.forEach(r => { r.now.textContent = ''; r.now.classList.remove('hit'); }); drawPins();
 }
 async function attempt(p) { try { await open(p); } catch { port = writer = null; $('status').textContent = 'The board is busy. Close the Arduino IDE or other windows using it.'; } }

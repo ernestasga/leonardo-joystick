@@ -4,3 +4,4 @@ backup/settings-*
 desktop/node_modules/
 desktop/dist/
 3D/reference/
+cli/node_modules/

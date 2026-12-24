@@ -1,25 +1,10 @@
 // The app against a pretend board. Run: node tests/app.mjs   (needs Google Chrome and playwright-core; PLAYWRIGHT=<path to its index.mjs> if it is not installed here)
+import pretendBoard from './pretend-board.cjs';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const b = await chromium.launch({ channel: 'chrome' }), page = await b.newPage({ viewport: { width: 1300, height: 900 } });
 let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'pass' : 'FAIL', n, more); };
 page.on('pageerror', e => check('no errors', false, e.message));
-await page.addInitScript(() => {
-  const cfg = Array.from({ length: 20 }, (_, p) => [p, p > 13 ? 4 : p > 1 && p < 11 ? 1 : 0, p > 13 ? [0, 1, 4, 3, 2, 5][p - 14] : Math.max(0, p < 11 ? p - 2 : 0), 0, 13, 0, 512, 1023]);
-  const raw = Array(20).fill(0).fill(-1, 14); raw[14] = 155; raw[15] = 156; raw[19] = 611; const old = location.hash === '#old', src = [1, 2, 3, 4, 71, 8, 6, 5, 9, 10, 11, 12, 13, 14, 15, 16], slots = [{ used: 1, name: '', cfg: JSON.stringify(cfg), src: JSON.stringify(src) }, {}, {}, {}]; let at = 0;
-  window.board = { raw, cfg, src, slots, sent: [], axes: [512, 512, 0, 512, 512, 0] };
-  const info = () => { if (!old) { slots.forEach((f, i) => reply(`F ${i} ${+(i === at)} ${f.used ? 1 : 0} ${f.name || ''}`)); src.forEach((v, i) => reply(`M ${i} ${v}`)); } cfg.forEach(c => reply('P ' + c.join(' '))); };
-  let out; const reply = t => out.enqueue(new TextEncoder().encode(t + '\n'));
-  const port = { open: async () => {
-    port.readable = new ReadableStream({ start(c) { out = c; } });
-    port.writable = new WritableStream({ write(d) { for (const l of new TextDecoder().decode(d).trim().split('\n')) { board.sent.push(l); const a = l.split(' ');
-      if (l === '?') { reply('I adaptive-controller ' + (old ? '2.1.0' : '2.2.0')); info(); }
-      else if (a[0] === 'M') { src[a[1]] = +a[2]; reply(l); }
-      else if (a[0] === 'N') { slots[at].name = l.slice(2); reply(`F ${at} 1 ${slots[at].used ? 1 : 0} ${slots[at].name}`); reply('K N'); }
-      else if (a[0] === 'W') { Object.assign(slots[at], { used: 1, cfg: JSON.stringify(cfg), src: JSON.stringify(src) }); reply('K W'); }
-      else if (a[0] === 'U') { at = +a[1]; if (slots[at].used) { JSON.parse(slots[at].cfg).forEach((c, i) => { cfg[i] = c; }); JSON.parse(slots[at].src).forEach((v, i) => { src[i] = v; }); } reply('K U'); } else if (a[0] === 'P') { cfg[a[1]] = a.slice(1).map(Number); reply(l); } else reply('K ' + a[0]); } } });
-    setInterval(() => { if (!old) reply('C ' + src.map(v => { const f = v & 63, x = f > 0 && f < 7 ? board.axes[f - 1] : f === 24 ? 512 + (board.axes[2] - board.axes[5]) / 2 : 0; return Math.round(v & 128 ? 1023 - x : x); }).join(' ')); }, 60); setInterval(() => reply('L ' + [...raw, ...board.axes, 0].join(' ')), 20); }, close: async () => {}, setSignals: async () => {} };
-  Object.defineProperty(navigator, 'serial', { value: { getPorts: async () => [port], requestPort: async () => port } });
-});
+await page.addInitScript(pretendBoard);
 await page.goto(new URL('../app/index.html', import.meta.url).href); await page.waitForSelector('#status.on');
 const set = (p, v) => page.evaluate(([p, v]) => { board.raw[p] = v; }, [p, v]).then(() => page.waitForTimeout(70)), text = s => page.textContent(s), next = () => page.click('#wnext');
 await page.click('#guide'); check('Next waits for movement', await page.isDisabled('#wnext'));
@@ -69,4 +54,17 @@ check('PPM only on D9, CRSF only on D1', /PPM/.test(await opts(9)) && !/CRSF/.te
 await opts(9); await page.selectOption('#mode', '6'); await page.waitForTimeout(150); check('PPM switched on', (await page.evaluate(() => board.cfg[9][1])) === 6 && /sending/.test(await text('#pins button:nth-child(10)')));
 page.on('dialog', d => d.accept()); await page.goto('about:blank'); await page.goto(new URL('../app/index.html#old', import.meta.url).href); await page.waitForSelector('#status.on'); await page.waitForTimeout(1700);
 check('an older board gets a notice and still works', await page.isVisible('#old') && await page.isEnabled('#guide') && await page.locator('#profiles button').count() === 0);
+// any control on any socket: move it, say what it is, show where it rests
+await page.click('[data-page=drive]'); await page.click('#setup1');
+for (const v of [100, 900, 100, 900]) await set(16, v);
+check('setup finds the moved pin', /pin A2/.test(await text('#wfound')), await text('#wfound'));
+await next(); check('asks what it is', await page.isVisible('#wroles'));
+await page.selectOption('#waxis', '4'); await page.selectOption('#wkind', 'stick'); await next();
+await set(16, 880); await next(); check('a stick at its end is refused', /at one end/.test(await text('#wfound')), await text('#wfound'));
+await set(16, 520); await next(); await page.waitForTimeout(300);
+const stick = await page.evaluate(() => board.cfg[16]);
+check('stick on Ry, rests at 520, not a slider', stick[1] === 4 && stick[2] === 4 && stick[3] === 0 && stick[6] === 520, String(stick));
+check('reverse from the axis list', await page.locator('#axes .ax').nth(4).locator('input').check().then(() => page.waitForTimeout(150)).then(() => page.evaluate(() => board.cfg[16][3])) === 1);
+await page.click('[data-page=radio]'); await page.selectOption('#sw2', '5'); await page.waitForTimeout(150);
+check('jack 2 as a switch presses button 6', String(await page.evaluate(() => board.cfg[1].slice(1, 3))) === '1,5', String(await page.evaluate(() => board.cfg[1])));
 await b.close(); console.log(bad ? bad + ' FAILED' : 'app: all checks pass'); process.exit(bad ? 1 : 0);

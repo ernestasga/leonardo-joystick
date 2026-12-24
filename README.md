@@ -153,11 +153,25 @@ Download the program for Windows, Mac or Linux from the [releases page](https://
 Without installing: double-click `app/Adaptive Controller.command` (Mac, needs Chrome) or `app/Adaptive Controller.bat` (Windows, uses Edge), then press Connect.
 It shows every pin live, what the board sends and what the computer receives. Changes work at once; "Save to board" keeps them after unplugging. Games do not need the app.
 
-- **Calibrate controls** finds the wheel, throttle and brake by itself while you move them, then saves. Skip any that are already right.
+- **Set up a control** works for anything on any socket: move the stick, wheel or pedal, say which axis it is and whether it is a stick, a wheel or a pedal, and show where it rests. The Controls page lists all six axes with their pin, a Reverse switch and a Calibrate button.
+- **Calibrate wheel and pedals** finds the wheel, throttle and brake by itself while you move them, then saves. Skip any that are already right.
+- **Jacks:** on the Radio page each 3.5 mm jack is either a radio output or a switch input that presses the joystick button you choose.
 - **Profiles:** four, stored on the board, so they work on any computer. Each has its own pins, calibration, radio channels and name. A new one starts as a copy.
 - **Wheel centre** works out the exact middle from the two edges and shows how far to turn, so the wheel can be mounted straight.
 
 **Adding a device:** wire it (buttons between a pin and GND, sticks and sliders between GND and +5V with the middle wire on A0-A5, D4, D6, D8, D9, D10 or D12), then set that pin in the app. No code change.
+
+## Command line
+For scripts, or when there is no screen. Needs [Node.js](https://nodejs.org). It has been tested against a pretend board only, not yet with a real one.
+
+    cd cli && npm install
+    node adaptive-controller.mjs info                 # version, profiles, what every pin does
+    node adaptive-controller.mjs watch                # live values
+    node adaptive-controller.mjs export setup.json    # the same file the app saves and loads
+    node adaptive-controller.mjs import setup.json
+    node adaptive-controller.mjs save
+
+Run it without arguments for the full list.
 
 ## Development
 | File | What it does |
@@ -165,6 +179,8 @@ It shows every pin live, what the board sends and what the computer receives. Ch
 | `code/main/logic.h` | Input maths, pin rules, PPM and CRSF values. No Arduino calls, so it is tested on a computer |
 | `code/main/main.ino` | Reads pins, sends USB joystick, keyboard, mouse and radio, stores settings |
 | `app/index.html` | The whole app |
+| `cli/` | The command line. `board.mjs` holds the talk with the board, `test.mjs` checks it against a pretend board |
+| `tests/pretend-board.cjs` | The pretend board used by the app test and for pictures of the app |
 | `desktop/` | Wraps the app as a desktop program (Electron). `npm install`, then `npm start` to run it or `npm run dist` to build an installer |
 | `.github/workflows/release.yml` | On a tag like `v2.2.0`: tests, builds the firmware file and the installers, publishes a release |
 | `3D/src/fusion_box.py` | Builds the control box in Fusion |

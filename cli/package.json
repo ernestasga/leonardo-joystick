@@ -1,0 +1,10 @@
+{
+  "name": "adaptive-controller-cli",
+  "version": "2.2.0-beta.2",
+  "description": "Command line for the Adaptive Controller board",
+  "private": true,
+  "type": "module",
+  "bin": { "adaptive-controller": "adaptive-controller.mjs" },
+  "scripts": { "test": "node test.mjs" },
+  "dependencies": { "serialport": "^13.0.0" }
+}
