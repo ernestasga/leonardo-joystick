@@ -150,6 +150,12 @@ To go back to a saved firmware: `./flash.sh backup/<name>-flash.hex`.
 ## Adaptive Controller app
 Download the program for Windows, Mac or Linux from the [releases page](https://github.com/ernestasga/leonardo-joystick/releases), open it and press Connect. The installers are built automatically and are new: the Windows and Linux ones have not been tried on a real computer yet.
 
+| Windows | macOS | Linux |
+|:-:|:-:|:-:|
+| ![The app on Windows](images/app-windows.png) | ![The app on macOS](images/app-macos.png) | ![The app on Linux](images/app-linux.png) |
+
+The pictures show the desktop program with a pretend board, taken automatically on each system.
+
 Without installing: double-click `app/Adaptive Controller.command` (Mac, needs Chrome) or `app/Adaptive Controller.bat` (Windows, uses Edge), then press Connect.
 It shows every pin live, what the board sends and what the computer receives. Changes work at once; "Save to board" keeps them after unplugging. Games do not need the app.
 
