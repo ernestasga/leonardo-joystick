@@ -12,7 +12,7 @@
 #include <Mouse.h>
 #include "logic.h"
 
-const char VERSION[] = "2.1.0";
+const char VERSION[] = "2.2.0";
 const uint16_t SETTINGS_ID = 0x4A32;   // change when PinConfig changes, so old settings are not misread
 
 PinConfig config[PIN_COUNT];
@@ -24,6 +24,9 @@ int sentAxes[AXIS_COUNT];
 uint16_t joystickButtons, sentButtons;
 int mouseSpeed[3];
 int channels[CRSF_CHANNELS];   // for the radio outputs
+uint8_t sources[CRSF_CHANNELS];
+uint16_t toggled, lastPressed; // buttons used as on/off switches on the radio
+uint8_t settling;              // rounds left in which a press does not switch anything
 bool streaming;
 
 // Throttle and accelerator stay declared, as in version 1, so existing game mappings keep their axis numbers.
@@ -32,10 +35,35 @@ Joystick_ joystick(JOYSTICK_DEFAULT_REPORT_ID, JOYSTICK_TYPE_JOYSTICK, BUTTON_CO
 
 // ---------- settings ----------
 
-uint16_t checksum() {
-  const uint8_t *b = (const uint8_t *)config;
-  uint16_t sum = SETTINGS_ID;
-  for (size_t i = 0; i < sizeof(config); i++) sum = (sum << 1 | sum >> 15) ^ b[i];
+// Four profiles, 233 bytes each: checksum, pins, name, channel sources and their checksum.
+// The first starts where version 2.0 kept its only settings, so those carry over.
+const uint8_t PROFILES = 4, NAME_SIZE = 14;
+const int PROFILE_SIZE = 2 + sizeof(config) + NAME_SIZE + CRSF_CHANNELS + 1, ACTIVE_AT = 1000;
+static_assert(sizeof(config) == 200 && PROFILES * PROFILE_SIZE <= ACTIVE_AT, "the profiles must fit the memory");
+uint8_t profile;
+
+int pinsAt(uint8_t n) { return n * PROFILE_SIZE + 2; }
+int nameAt(uint8_t n) { return pinsAt(n) + sizeof(config); }
+int sourcesAt(uint8_t n) { return nameAt(n) + NAME_SIZE; }
+
+uint16_t addTo(uint16_t sum, uint8_t b) { return (sum << 1 | sum >> 15) ^ b; }
+
+bool isStored(uint8_t n) {
+  uint16_t stored, sum = SETTINGS_ID;
+  EEPROM.get(n * PROFILE_SIZE, stored);
+  for (size_t i = 0; i < sizeof(config); i++) sum = addTo(sum, EEPROM.read(pinsAt(n) + i));
+  if (stored != sum) return false;
+  for (uint8_t p = 0; p < PIN_COUNT; p++) {
+    PinConfig c;
+    EEPROM.get(pinsAt(n) + p * sizeof(c), c);
+    if (!isValid(p, c)) return false;
+  }
+  return true;
+}
+
+uint8_t sourcesCheck() {
+  uint8_t sum = 0x5A;
+  for (uint8_t s : sources) sum = (sum << 1 | sum >> 7) ^ s;
   return sum;
 }
 
@@ -51,20 +79,47 @@ uint8_t boardPin(uint8_t p) { return p < 14 ? p : p - 14 + A0; }
 
 void loadDefaults() {
   for (uint8_t p = 0; p < PIN_COUNT; p++) config[p] = defaultConfig(p);
+  for (uint8_t i = 0; i < CRSF_CHANNELS; i++) sources[i] = defaultSource(i);
+}
+
+// An empty profile leaves everything as it is, so a new one starts as a copy.
+void loadProfile() {
+  if (!isStored(profile)) return;
+  EEPROM.get(pinsAt(profile), config);
+  EEPROM.get(sourcesAt(profile), sources);
+  bool ok = EEPROM.read(sourcesAt(profile) + CRSF_CHANNELS) == sourcesCheck();
+  for (uint8_t s : sources) ok = ok && isValidSource(s);
+  if (!ok) for (uint8_t i = 0; i < CRSF_CHANNELS; i++) sources[i] = defaultSource(i);
 }
 
 void loadSettings() {
-  uint16_t stored;
-  EEPROM.get(0, stored);
-  EEPROM.get(sizeof(stored), config);
-  bool ok = stored == checksum();
-  for (uint8_t p = 0; p < PIN_COUNT; p++) ok = ok && isValid(p, config[p]);
-  if (!ok) loadDefaults();
+  profile = EEPROM.read(ACTIVE_AT);
+  if (profile >= PROFILES) profile = 0;
+  loadDefaults();
+  loadProfile();
 }
 
 void saveSettings() {
-  EEPROM.put(0, checksum());
-  EEPROM.put(sizeof(uint16_t), config);
+  uint16_t sum = SETTINGS_ID;
+  for (size_t i = 0; i < sizeof(config); i++) sum = addTo(sum, ((const uint8_t *)config)[i]);
+  if (!isStored(profile)) for (uint8_t i = 0; i < NAME_SIZE; i++) {   // drop what an older version left in the name
+    uint8_t c = EEPROM.read(nameAt(profile) + i);
+    if (c == 0) break;
+    if (c < 32 || c > 126) { EEPROM.update(nameAt(profile), 0); break; }
+  }
+  EEPROM.put(profile * PROFILE_SIZE, sum);
+  EEPROM.put(pinsAt(profile), config);
+  EEPROM.put(sourcesAt(profile), sources);
+  EEPROM.update(sourcesAt(profile) + CRSF_CHANNELS, sourcesCheck());
+  EEPROM.update(ACTIVE_AT, profile);
+}
+
+void saveName(const char *name) {
+  for (uint8_t i = 0; i < NAME_SIZE; i++) {
+    char c = i < NAME_SIZE - 1 ? *name : 0;
+    if (c) name++;
+    EEPROM.update(nameAt(profile) + i, c);
+  }
 }
 
 // ---------- reading ----------
@@ -162,22 +217,24 @@ void setCrsf(bool on) {
 
 void sendRadio() {
   static uint16_t last = 0;
-  bool ppmOn = config[PPM_PIN].mode == PPM_OUT, crsfOn = config[CRSF_PIN].mode == CRSF_OUT;
-  if (!ppmOn && !crsfOn) return;
   if (uint16_t(millis()) - last < 4) return;
   last = millis();
-  for (uint8_t i = 0; i < AXIS_COUNT; i++) channels[i] = axes[i];
+  if (settling) settling--;
+  else toggled ^= joystickButtons & ~lastPressed;
+  lastPressed = joystickButtons;
   // The joystick shows a loose pedal as half pressed. On a radio that would be half throttle, so send zero.
+  int safe[AXIS_COUNT];
+  memcpy(safe, axes, sizeof(safe));
   for (uint8_t p = 0; p < PIN_COUNT; p++)
-    if (config[p].mode == AXIS && config[p].flags & SLIDER && unplugged[p] && axes[config[p].target] == CENTRE) channels[config[p].target] = 0;
-  for (uint8_t i = AXIS_COUNT; i < CRSF_CHANNELS; i++) channels[i] = joystickButtons >> (i - AXIS_COUNT) & 1 ? TOP : 0;
-  if (ppmOn) for (uint8_t i = 0; i < PPM_CHANNELS; i++) {
+    if (config[p].mode == AXIS && config[p].flags & SLIDER && unplugged[p] && axes[config[p].target] == CENTRE) safe[config[p].target] = 0;
+  for (uint8_t i = 0; i < CRSF_CHANNELS; i++) channels[i] = channelValue(sources[i], safe, joystickButtons, toggled);
+  if (config[PPM_PIN].mode == PPM_OUT) for (uint8_t i = 0; i < PPM_CHANNELS; i++) {
     uint16_t ticks = ppmTicks(channels[i]);
     noInterrupts();
     ppm[i] = ticks;
     interrupts();
   }
-  if (crsfOn && Serial1.availableForWrite() >= CRSF_FRAME) {
+  if (config[CRSF_PIN].mode == CRSF_OUT && Serial1.availableForWrite() >= CRSF_FRAME) {
     uint8_t frame[CRSF_FRAME];
     crsfFrame(channels, frame);
     Serial1.write(frame, CRSF_FRAME);
@@ -186,6 +243,8 @@ void sendRadio() {
 
 void applyPins() {
   releaseEverything();
+  toggled = 0;
+  settling = 50;   // about 0.2 s: a button held while starting or changing settings must not arm anything
   for (uint8_t p = 0; p < PIN_COUNT; p++) {
     if (isOutputMode(config[p].mode)) { raw[p] = 0; unplugged[p] = false; continue; }
     pinMode(boardPin(p), isAnalogMode(config[p].mode) ? INPUT : INPUT_PULLUP);
@@ -280,6 +339,26 @@ void sendPin(uint8_t p) {
   Serial.println();
 }
 
+void sendProfile(uint8_t n) {
+  Serial.print(F("F "));
+  Serial.print(n);
+  Serial.print(n == profile ? F(" 1 ") : F(" 0 "));
+  Serial.print(isStored(n) ? F("1 ") : F("0 "));
+  for (uint8_t i = 0; i < NAME_SIZE - 1; i++) {
+    char c = EEPROM.read(nameAt(n) + i);
+    if (c < 32 || c > 126) break;
+    Serial.print(c);
+  }
+  Serial.println();
+}
+
+void sendSource(uint8_t i) {
+  Serial.print(F("M "));
+  Serial.print(i);
+  Serial.print(' ');
+  Serial.println(sources[i]);
+}
+
 void sendLive() {
   static uint16_t last = 0;
   if (!Serial.dtr()) streaming = false;
@@ -290,6 +369,11 @@ void sendLive() {
   for (int x : axes) { Serial.print(' '); Serial.print(x); }
   Serial.print(' ');
   Serial.println(joystickButtons);
+  static uint8_t turn = 0;
+  if (++turn % 3) return;
+  Serial.print('C');
+  for (int x : channels) { Serial.print(' '); Serial.print(x); }
+  Serial.println();
 }
 
 void runCommand(char *line) {
@@ -298,8 +382,29 @@ void runCommand(char *line) {
     case '?':
       Serial.print(F("I adaptive-controller "));
       Serial.println(VERSION);
+      for (uint8_t n = 0; n < PROFILES; n++) sendProfile(n);
+      for (uint8_t i = 0; i < CRSF_CHANNELS; i++) sendSource(i);
       for (uint8_t p = 0; p < PIN_COUNT; p++) sendPin(p);
       break;
+    case 'U': {                       // use another profile
+      long n = strtol(rest, nullptr, 10);
+      if (n < 0 || n >= PROFILES) { Serial.println(F("E no such profile")); return; }
+      profile = n;
+      loadProfile();
+      EEPROM.update(ACTIVE_AT, profile);
+      applyPins();
+      break;
+    }
+    case 'N': saveName(*rest == ' ' ? rest + 1 : rest); sendProfile(profile); break;
+    case 'M': {                       // what a radio channel sends
+      char *end;
+      long i = strtol(rest, &end, 10), from = strtol(end, nullptr, 10);
+      if (i < 0 || i >= CRSF_CHANNELS || from < 0 || from > 255 || !isValidSource(from)) { Serial.println(F("E no such channel")); return; }
+      sources[i] = from;
+      toggled = 0;
+      sendSource(i);
+      return;
+    }
     case 'S': streaming = strtol(rest, nullptr, 10); break;
     case 'P': {
       long v[8];

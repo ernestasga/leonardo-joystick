@@ -71,10 +71,33 @@ struct Debounce {
 };
 
 // ---------- radio control outputs ----------
-// Channels 1-6 are X Y Z Rx Ry Rz, the rest are buttons 1, 2, 3... Values are 0-1023, as for the joystick.
+// Values are 0-1023, as for the joystick. Each channel has a source, one byte.
 
 const uint8_t PPM_CHANNELS = 8, CRSF_CHANNELS = 16, CRSF_FRAME = 26;
 const uint16_t PPM_PULSE = 600, PPM_PERIOD = 45000;   // in half microseconds: 300 us and 22.5 ms
+
+// 0 always low, 1-6 axes X Y Z Rx Ry Rz, 7-22 buttons 1-16, then these two.
+const uint8_t FROM_AXIS = 1, FROM_BUTTON = 7, FROM_CENTRE = 23, FROM_DRIVE = 24;   // DRIVE: throttle forward, brake back
+const uint8_t SOURCE = 0x3F, TOGGLE = 0x40, REVERSE = 0x80;                        // TOGGLE: press once on, press again off
+
+inline bool isButtonSource(uint8_t s) { return (s & SOURCE) >= FROM_BUTTON && (s & SOURCE) < FROM_BUTTON + BUTTON_COUNT; }
+inline bool isValidSource(uint8_t s) { return (s & SOURCE) <= FROM_DRIVE && (!(s & TOGGLE) || isButtonSource(s)); }
+
+// The order drones expect: roll, pitch, throttle, yaw, then arming on channel 5.
+inline uint8_t defaultSource(uint8_t channel) {
+  const uint8_t first[8] = {1, 2, 3, 4, FROM_BUTTON | TOGGLE, FROM_BUTTON + 1, 6, 5};
+  return channel < 8 ? first[channel] : FROM_BUTTON + channel - 6;
+}
+
+inline int channelValue(uint8_t s, const int axes[AXIS_COUNT], uint16_t pressed, uint16_t toggled) {
+  uint8_t from = s & SOURCE;
+  int v = 0;
+  if (isButtonSource(s)) v = (s & TOGGLE ? toggled : pressed) >> (from - FROM_BUTTON) & 1 ? TOP : 0;
+  else if (from == FROM_CENTRE) v = CENTRE;
+  else if (from == FROM_DRIVE) v = CENTRE + (axes[2] - axes[5]) / 2;
+  else if (from >= FROM_AXIS && from < FROM_BUTTON) v = axes[from - FROM_AXIS];
+  return s & REVERSE ? TOP - v : v;
+}
 
 inline uint16_t ppmTicks(int value) { return 2000 + (long)value * 2000 / TOP; }           // 1000-2000 us
 inline uint16_t crsfValue(int value) { return 172 + (long)value * (1811 - 172) / TOP; }   // 988-2012 us

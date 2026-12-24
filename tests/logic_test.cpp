@@ -38,6 +38,17 @@ int main() {
     CHECK(v == crsfValue(values[c]));
   }
 
+  const int ax[6] = {100, 200, 1023, 400, 500, 0};
+  const uint8_t arm = FROM_BUTTON | TOGGLE;
+  for (int i = 0; i < CRSF_CHANNELS; i++) CHECK(isValidSource(defaultSource(i)));
+  CHECK(defaultSource(2) == FROM_AXIS + 2 && defaultSource(4) == arm);            // throttle on 3, arming on 5
+  CHECK(channelValue(1, ax, 0, 0) == 100 && channelValue(1 | REVERSE, ax, 0, 0) == 923 && channelValue(0, ax, 0xFFFF, 0xFFFF) == 0);
+  CHECK(channelValue(arm, ax, 1, 0) == 0 && channelValue(arm, ax, 0, 1) == TOP);  // follows the switch, not the finger
+  CHECK(channelValue(FROM_BUTTON + 15, ax, 0x8000, 0) == TOP && channelValue(FROM_BUTTON + 15, ax, 0x7FFF, 0) == 0);
+  const int brake[6] = {0, 0, 0, 0, 0, 1023}, rest[6] = {0, 0, 0, 0, 0, 0};
+  CHECK(channelValue(FROM_DRIVE, ax, 0, 0) == TOP && channelValue(FROM_DRIVE, brake, 0, 0) <= 1 && channelValue(FROM_DRIVE, rest, 0, 0) == CENTRE);
+  CHECK(!isValidSource(25) && !isValidSource(1 | TOGGLE) && !isValidSource(FROM_DRIVE | TOGGLE));
+
   Debounce b;
   CHECK(b.update(true, 100) && b.pressed);
   CHECK(!b.update(false, 103) && b.pressed);      // bounce ignored
