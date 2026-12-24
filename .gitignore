@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 backup/settings-*
+desktop/node_modules/
+desktop/dist/
+3D/reference/

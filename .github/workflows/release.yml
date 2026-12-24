@@ -1,0 +1,76 @@
+# Pushing a tag like v2.2.0 or v2.2.0-beta.1 tests the firmware, builds the desktop app for Windows, macOS and Linux, and publishes a release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the board and libraries
+        env:
+          ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL: 'true'
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install Keyboard Mouse
+          arduino-cli lib install --git-url https://github.com/MHeironimus/ArduinoJoystickLibrary.git
+      - name: Check the input maths and compile
+        run: ./tests/run.sh
+      - name: Build the firmware file
+        run: |
+          arduino-cli compile --clean --fqbn arduino:avr:leonardo --build-property 'build.usb_product="Adaptive Controller"' --output-dir out code/main
+          cp out/main.ino.hex "Adaptive-Controller-firmware-${GITHUB_REF_NAME#v}.hex"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: Adaptive-Controller-firmware-*.hex
+          if-no-files-found: error
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+          npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+          if-no-files-found: error
+  release:
+    needs: [firmware, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la files
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$GITHUB_REF_NAME" files/* $kind --title "Adaptive Controller ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
