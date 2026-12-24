@@ -1,0 +1,34 @@
+# Takes a picture of the desktop app with a pretend board on Windows, macOS and Linux. The pictures are kept as build files; copy them into images/ by hand.
+name: Screenshots
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/**', 'desktop/main.js', '.github/workflows/screenshots.yml']
+jobs:
+  shot:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: macos }
+          - { os: ubuntu-latest, name: linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Take the picture
+        working-directory: desktop
+        shell: bash
+        env:
+          ADAPTIVE_CONTROLLER_SHOT: ${{ github.workspace }}/app-${{ matrix.name }}.png
+        run: |
+          npm ci
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npx electron . --no-sandbox; else npx electron .; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-${{ matrix.name }}
+          path: app-${{ matrix.name }}.png
+          if-no-files-found: error
